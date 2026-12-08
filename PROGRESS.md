@@ -249,7 +249,7 @@ data on a branch get tested, and runs need no network.
 
 ## Open questions for the user
 
-- Q16: resolved 2026-12-08 (D6: options (a)+(b)+(c) implemented). Was: (2026-12-08, from the data-processing work; see D6):** how should single-end fragment length be handled? It can't be estimated from single-end reads. Which of D6's options (a)–(e) to implement before the showcase runs? For the showcase itself the values will be set per dataset (from the papers' library prep if reported, otherwise a stated assumption).
+- Q16: resolved 2026-12-08 (D6: options (a)+(b)+(c) implemented). Was (from the data-processing work; see D6): how should single-end fragment length be handled? It can't be estimated from single-end reads. Which of D6's options (a)–(e) to implement before the showcase runs? For the showcase itself the values will be set per dataset (from the papers' library prep if reported, otherwise a stated assumption).
 - Q15: resolved 2026-11-20 (merged; 915af91 on `main`). Was: merge the DOI docs commit (078b454, docs only) from `dev` into
   `main` now, so the GitHub front page shows the DOI, or leave it for the next release?
 - Q1–Q3: resolved 2026-11-18 (see Decision log).
