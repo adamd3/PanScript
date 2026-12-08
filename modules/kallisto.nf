@@ -37,7 +37,8 @@ process KALLISTO_QUANT {
     def strand_arg = ['', '--fr-stranded', '--rf-stranded'][strandedness as int]
     // fragment length mean/sd are estimated from paired-end data, but must be
     // given for single-end reads
-    def single_arg = meta.paired_end ? '' : "--single -l ${params.fragment_len} -s ${params.fragment_sd}"
+    // (per sample: from the metadata, else --fragment_len/--fragment_sd)
+    def single_arg = meta.paired_end ? '' : "--single -l ${meta.fragment_len} -s ${meta.fragment_sd}"
     """
     kallisto quant -t $task.cpus -i $index \\
         $strand_arg $single_arg \\
@@ -96,7 +97,7 @@ process CHECK_STRANDEDNESS {
 
     script:
     def name   = meta.sample_id
-    def single = meta.paired_end ? "" : "--single -l ${params.fragment_len} -s ${params.fragment_sd}"
+    def single = meta.paired_end ? "" : "--single -l ${meta.fragment_len} -s ${meta.fragment_sd}"
     """
     strandedness_check.py subsample --n ${params.strandedness_check_reads} --out sub $reads
     for mode in fr rf; do

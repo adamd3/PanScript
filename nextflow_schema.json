@@ -91,13 +91,14 @@
                 },
                 "fragment_len": {
                     "type": "number",
-                    "description": "Mean fragment length (single-end reads only).",
+                    "description": "Mean fragment length (single-end reads only). Per-sample fragment_len values in the metadata take precedence.",
                     "default": 150,
-                    "exclusiveMinimum": 0
+                    "exclusiveMinimum": 0,
+                    "help_text": "Single-end reads can't show the fragment length, so set it from the library preparation. The pipeline warns when single-end samples use the default."
                 },
                 "fragment_sd": {
                     "type": "number",
-                    "description": "Standard deviation of fragment length (single-end reads only).",
+                    "description": "Standard deviation of fragment length (single-end reads only). Per-sample fragment_sd values in the metadata take precedence.",
                     "default": 20,
                     "exclusiveMinimum": 0
                 }
