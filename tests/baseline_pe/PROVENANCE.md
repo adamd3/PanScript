@@ -15,7 +15,7 @@ simulation truth, `tests/check_pe_truth.py <results>`.
 | Parameters | defaults (`strandedness=auto`, fastp defaults), `group=isolate` |
 
 ## Later updates
-- 2026-12-09 (D7): `pipeline_info/strandedness_check.tsv` re-captured: new `used_source` column, rows sorted by sample. No matrix changed.
+- 2026-12-08 (D7): `pipeline_info/strandedness_check.tsv` re-captured: new `used_source` column, rows sorted by sample. No matrix changed.
 
 ## Known properties of this baseline
 - Strandedness inferred reverse (2) for all samples (rf 99.7–99.99%, fr 0.03–0.27%).
