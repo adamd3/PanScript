@@ -95,22 +95,89 @@ class ScriptTest(unittest.TestCase):
         self.assertEqual(row["agrees"], "n/a (auto)")
         self.assertEqual(r.stdout.strip(), "")
 
-    def test_auto_undetermined_is_an_error(self):
-        for mode, n in [("fr", 700), ("rf", 300)]:
-            (self.d / f"{mode}.json").write_text(json.dumps(
-                {"n_processed": 1000, "n_pseudoaligned": n}))
-        r = self.run_script("infer", "--fr", "fr.json", "--rf", "rf.json", "--sample", "S1",
-                            "--specified", "auto", "--out", "out.tsv")
-        self.assertNotEqual(r.returncode, 0)
-        self.assertIn("could not determine", r.stderr)
-        # the table is still written for inspection
-        self.assertTrue((self.d / "out.tsv").exists())
+    def test_auto_undetermined_left_for_resolve(self):
+        r, row = self.infer(700, 300, specified="auto")
+        self.assertEqual(row["inferred"], "undetermined")
+        self.assertEqual(row["used_strandedness"], "")
+        self.assertEqual(r.stdout.strip(), "")
 
     def test_undetermined_warns(self):
         r, row = self.infer(700, 300, specified=1)
         self.assertEqual(row["inferred"], "undetermined")
         self.assertEqual(row["agrees"], "unknown")
         self.assertIn("could not determine", r.stdout)
+
+
+class ResolveTest(unittest.TestCase):
+    """Combining per-sample results; auto consensus for undetermined samples."""
+
+    setUp = ScriptTest.setUp
+    tearDown = ScriptTest.tearDown
+    run_script = ScriptTest.run_script
+
+    def sample(self, name, fr, rf, specified="auto"):
+        for mode, n in [("fr", fr), ("rf", rf)]:
+            (self.d / f"{mode}.json").write_text(json.dumps(
+                {"n_processed": 1000, "n_pseudoaligned": n}))
+        r = self.run_script("infer", "--fr", "fr.json", "--rf", "rf.json", "--sample", name,
+                            "--specified", str(specified), "--out", f"{name}.tsv")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return f"{name}.tsv"
+
+    def resolve(self, tables):
+        r = self.run_script("resolve", "--out", "all.tsv", *tables)
+        out = (pd.read_csv(self.d / "all.tsv", sep="\t", keep_default_na=False, dtype=str)
+               if (self.d / "all.tsv").exists() else None)
+        return r, out
+
+    def test_all_determined_unchanged_and_sorted(self):
+        t = [self.sample("S2", 900, 50), self.sample("S1", 950, 30)]
+        r, out = self.resolve(t)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(out["sample"].tolist(), ["S1", "S2"])
+        self.assertEqual(out["used_strandedness"].tolist(), ["1", "1"])
+        self.assertEqual(out["used_source"].tolist(), ["inferred", "inferred"])
+        self.assertEqual(r.stdout.strip(), "")
+
+    def test_undetermined_gets_consensus_with_warning(self):
+        t = [self.sample("A", 900, 50), self.sample("B", 950, 30),
+             self.sample("C", 670, 330), self.sample("D", 0, 0)]
+        r, out = self.resolve(t)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        o = out.set_index("sample")
+        self.assertEqual(o.loc["C", "used_strandedness"], "1")
+        self.assertEqual(o.loc["D", "used_strandedness"], "1")
+        self.assertEqual(o.loc["C", "used_source"], "consensus of 2 samples")
+        self.assertEqual(o.loc["C", "inferred"], "undetermined")   # the evidence is kept
+        self.assertIn("2 sample(s) had undetermined strandedness", r.stdout)
+        self.assertIn("C (67% forward)", r.stdout)
+        self.assertIn("D (no pseudoalignments)", r.stdout)
+
+    def test_determined_samples_disagree_is_an_error(self):
+        t = [self.sample("A", 900, 50), self.sample("B", 30, 950), self.sample("C", 670, 330)]
+        r, _ = self.resolve(t)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("disagree (1 forward, 1 reverse)", r.stderr)
+        self.assertIn("C (67% forward)", r.stderr)
+
+    def test_none_determined_is_an_error(self):
+        r, _ = self.resolve([self.sample("A", 670, 330), self.sample("B", 300, 700)])
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("no sample's strandedness could be determined", r.stderr)
+
+    def test_mixed_library_types_without_undetermined_allowed(self):
+        # each sample keeps its own inferred value, as before
+        r, out = self.resolve([self.sample("A", 900, 50), self.sample("B", 30, 950)])
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(out["used_strandedness"].tolist(), ["1", "2"])
+
+    def test_specified_mode_passes_through(self):
+        t = [self.sample("A", 900, 50, 1), self.sample("B", 670, 330, 1)]
+        r, out = self.resolve(t)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(out["used_strandedness"].tolist(), ["1", "1"])
+        self.assertEqual(out["used_source"].tolist(), ["specified", "specified"])
+        self.assertEqual(r.stdout.strip(), "")
 
 
 if __name__ == "__main__":

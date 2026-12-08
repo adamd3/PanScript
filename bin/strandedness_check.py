@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
 """Check library strandedness against the --strandedness setting.
 
-Two subcommands, used by the CHECK_STRANDEDNESS process:
+Subcommands (CHECK_STRANDEDNESS runs subsample + infer per sample;
+RESOLVE_STRANDEDNESS runs resolve once on all samples):
 
   subsample  write the first N reads of one or two FASTQ files (gzip or plain)
   infer      compare kallisto pseudoalignment of the subsample run with
              --fr-stranded and with --rf-stranded, infer the library type and
              report whether it agrees with the --strandedness parameter. With
              --specified auto, the inferred value is used (column
-             used_strandedness) and an undetermined library is an error.
+             used_strandedness).
+  resolve    combine the per-sample tables. With --strandedness auto, a sample
+             whose strandedness is undetermined gets the value shared by all
+             the samples that were determined (with a warning); the run stops
+             only if those disagree or none was determined.
 
 Inference (thresholds follow nf-core/rnaseq): with f = fr / (fr + rf),
   f >= 0.8         -> forward-stranded  (--strandedness 1)
@@ -78,6 +83,7 @@ def infer(args):
         "specified_strandedness": specified,
         "agrees": "n/a (auto)" if auto else {True: "yes", False: "NO", None: "unknown"}[agrees],
         "used_strandedness": "" if used is None else used,
+        "used_source": ("inferred" if used is not None else "") if auto else "specified",
     }
     with open(args.out, "w") as fh:
         fh.write("\t".join(row) + "\n")
@@ -85,11 +91,7 @@ def infer(args):
 
     pct = f"{f:.0%} of stranded pseudoalignments are forward"
     if auto:
-        if used is None:
-            sys.exit(f"ERROR: sample {args.sample}: --strandedness auto could not determine library "
-                     f"strandedness ({pct}; forward needs >= 80%, reverse <= 20%, unstranded "
-                     f"40-60%). Set --strandedness explicitly (0, 1 or 2).")
-        return
+        return                   # undetermined samples are handled by `resolve`
     if agrees is False:
         print(f"Sample {args.sample}: library looks {LABELS[inferred]}-stranded ({pct}), but "
               f"--strandedness {specified} ({LABELS[specified]}) was used. Consider "
@@ -98,6 +100,48 @@ def infer(args):
         print(f"Sample {args.sample}: could not determine library strandedness ({pct}). "
               f"Check --strandedness {specified} ({LABELS[specified]}). "
               f"See pipeline_info/strandedness_check.tsv")
+
+
+def resolve(args):
+    """Combine per-sample tables; under auto, fill undetermined samples with
+    the consensus of the determined ones."""
+    rows, header = [], None
+    for path in args.tables:
+        with open(path) as fh:
+            lines = fh.read().splitlines()
+        header = header or lines[0].split("\t")
+        rows += [dict(zip(header, l.split("\t"))) for l in lines[1:] if l.strip()]
+    rows.sort(key=lambda r: r["sample"])
+    undetermined = [r for r in rows if r["used_strandedness"] == ""]
+    if undetermined:     # only possible with --strandedness auto
+        clear = {r["inferred_strandedness"] for r in rows if r["used_strandedness"] != ""}
+        n_clear = len(rows) - len(undetermined)
+        names = ", ".join(f"{r['sample']} ({float(r['fraction_fr']):.0%} forward)"
+                          if r["fraction_fr"] != "nan" else f"{r['sample']} (no pseudoalignments)"
+                          for r in undetermined)
+        rule = "forward needs >= 80% forward, reverse <= 20%, unstranded 40-60%"
+        if len(clear) != 1:
+            why = ("no sample's strandedness could be determined" if not clear else
+                   "the samples that were determined disagree ("
+                   + ", ".join(f"{sum(r['inferred_strandedness'] == c for r in rows)} "
+                               f"{LABELS[int(c)]}" for c in sorted(clear)) + ")")
+            sys.exit(f"ERROR: --strandedness auto could not determine library strandedness for "
+                     f"{len(undetermined)} sample(s) [{rule}]: {names}. They can't be given the "
+                     f"run's consensus, because {why}. Set --strandedness explicitly (0, 1 or "
+                     f"2), or run samples with different library types separately. See "
+                     f"pipeline_info/strandedness_check.tsv")
+        value = clear.pop()
+        for r in undetermined:
+            r["used_strandedness"] = value
+            r["used_source"] = f"consensus of {n_clear} samples"
+        print(f"{len(undetermined)} sample(s) had undetermined strandedness [{rule}] and were "
+              f"quantified as {LABELS[int(value)]}-stranded (--strandedness {value}), the value "
+              f"inferred for all {n_clear} other samples: {names}. "
+              f"See pipeline_info/strandedness_check.tsv")
+    with open(args.out, "w") as fh:
+        fh.write("\t".join(header) + "\n")
+        for r in rows:
+            fh.write("\t".join(r[h] for h in header) + "\n")
 
 
 def main():
@@ -115,8 +159,11 @@ def main():
     i.add_argument("--specified", choices=["0", "1", "2", "auto"], required=True,
                    help="the --strandedness parameter (auto: use the inferred value)")
     i.add_argument("--out", required=True)
+    r = sub.add_parser("resolve")
+    r.add_argument("--out", required=True)
+    r.add_argument("tables", nargs="+", help="per-sample tables written by infer")
     a = p.parse_args()
-    {"subsample": subsample, "infer": infer}[a.cmd](a)
+    {"subsample": subsample, "infer": infer, "resolve": resolve}[a.cmd](a)
 
 
 if __name__ == "__main__":

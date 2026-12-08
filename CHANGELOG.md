@@ -14,6 +14,11 @@ All notable changes to PanScript. Versions follow [semantic versioning](https://
 
 ### Other changes
 
+- `--strandedness auto` no longer stops the run when a sample's strandedness can't be determined
+  (for example 67% forward): it gets the strandedness shared by all the determined samples, with
+  a warning. The run stops only if those disagree or none was determined.
+  `strandedness_check.tsv` has a new `used_source` column and is sorted by sample.
+
 - Single-end fragment length can be set per sample with optional `fragment_len`/`fragment_sd`
   metadata columns (blank cells use `--fragment_len`/`--fragment_sd`). The values used are
   recorded in `pipeline_info/metadata_final_*.tsv`, and the run warns when single-end samples
