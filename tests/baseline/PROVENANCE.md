@@ -27,7 +27,7 @@ The reference outputs that later changes are checked against (see `tests/README.
   and the plot
 
 ## Later updates
-- 2026-12-09 (D7): `pipeline_info/strandedness_check.tsv` re-captured: new `used_source` column, rows sorted by sample. No matrix changed.
+- 2026-12-08 (D7): `pipeline_info/strandedness_check.tsv` re-captured: new `used_source` column, rows sorted by sample. No matrix changed.
 - 2026-12-08 (D6): `pipeline_info/metadata_final_meta_merged.tsv` re-captured: it now records the
   `fragment_len`/`fragment_sd` used for each single-end sample (150/20, the defaults). No matrix
   changed.
