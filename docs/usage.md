@@ -31,7 +31,7 @@ paired-end samples (two from the same isolate) whose true expression is known.
 the run starts (types, allowed values and that input files exist), and misspelt parameter names are
 reported. Add `-resume` to restart a run from where it stopped, reusing finished steps.
 
-To run a specific release, add `-r <version>` (for example `-r v2.0.0`). This is recommended for
+To run a specific release, add `-r <version>` (for example `-r v2.1.0`). This is recommended for
 analyses you'll publish, so the exact pipeline version is recorded.
 
 ## Inputs
