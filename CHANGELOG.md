@@ -2,7 +2,9 @@
 
 All notable changes to PanScript. Versions follow [semantic versioning](https://semver.org/).
 
-## v2.1.0 (2026-12-09)
+## v2.1.0 (2026-12-08)
+
+DOI: [10.5281/zenodo.24972259](https://doi.org/10.5281/zenodo.24972259)
 
 Developed with test runs on three showcase datasets (*M. tuberculosis*, 479 paired-end samples; *S. pyogenes*, 441
 single-end; *P. aeruginosa*, 413 single-end). Same container image as v2.0.0
