@@ -14,6 +14,11 @@ All notable changes to PanScript. Versions follow [semantic versioning](https://
 
 ### Other changes
 
+- Single-end fragment length can be set per sample with optional `fragment_len`/`fragment_sd`
+  metadata columns (blank cells use `--fragment_len`/`--fragment_sd`). The values used are
+  recorded in `pipeline_info/metadata_final_*.tsv`, and the run warns when single-end samples
+  use the defaults (150/20).
+
 - One kallisto index per isolate, shared by its samples and the strandedness check (previously
   built twice per sample).
 - The metadata check stops the run if a `sample_name` is repeated or a `dna_sample_id` has more

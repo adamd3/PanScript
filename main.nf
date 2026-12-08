@@ -37,6 +37,12 @@ def create_fastq_channel(LinkedHashMap row) {
     meta.sample_id     = row.sample_name
     meta.dna_sample_id = row.dna_sample_id
     meta.paired_end    = row.paired.toBoolean()
+    // single-end only: fragment length mean/sd used by kallisto (per sample,
+    // filled in by CHECK_META_FILE from the metadata or the parameters)
+    if (!meta.paired_end) {
+        meta.fragment_len = row.fragment_len
+        meta.fragment_sd  = row.fragment_sd
+    }
 
     // add path(s) of the fastq file(s) to the metadata
     def seq_meta = []
@@ -180,6 +186,9 @@ workflow MAIN {
         ch_samples
     )
     ch_metadata = CHECK_META_FILE.out.sample_metadata
+    CHECK_META_FILE.out.message
+        .filter { it.trim() }
+        .subscribe { log.warn it.trim() }
 
     ch_metadata
         .splitCsv(header: true, sep:'\t')

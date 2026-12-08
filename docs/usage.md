@@ -87,6 +87,9 @@ suffixes are visible in `gene_presence_absence.csv` (`gene_presence_absence_roar
   - `fastq1`: path to fastq file for RNA-Seq data
   - `fastq2`: (optional) path to 2nd fastq file for paired-end RNA-Seq data - leave blank for single-end data. All samples in a run must be the same type: the pipeline stops if some samples have `fastq2` and others don't
   - `fasta`: path to fasta file containing gene sequences
+  - `fragment_len`, `fragment_sd`: (optional, single-end only) the library's mean and standard
+    deviation of fragment length for this sample, overriding `--fragment_len`/`--fragment_sd`.
+    Blank cells use the parameters. See "Fragment length (single-end data)" below
 
   Paths can be absolute, URLs, or relative. A relative path is looked up from the directory you
   launch Nextflow in, and if it isn't there, from the metadata file's own directory.
@@ -129,8 +132,31 @@ suffixes are visible in `gene_presence_absence.csv` (`gene_presence_absence_roar
 - `meta_file`: metadata file (see below).
 - `gpa_file`: gene presence/absence file from Panaroo (see below).
 - `strandedness`: Strandedness of the reads. 0 = unstranded, 1 = forward-stranded, 2 = reverse-stranded, `auto` = inferred separately for each sample by the strandedness check (see `strandedness_check_reads`; the run stops if a sample cannot be classified). Default = `auto`.
-- `fragment_len`: Estimated average fragment length for kallisto transcript quantification (only required for single-end reads). Default = 150.
-- `fragment_sd`: Estimated standard deviation of fragment length for kallisto transcript quantification (only required for single-end reads). Default = 20.
+- `fragment_len`: mean fragment length for kallisto (single-end reads only; paired-end fragment
+  lengths are estimated from the read pairs). Per-sample values in the metadata take precedence.
+  Default = 150.
+- `fragment_sd`: standard deviation of fragment length for kallisto (single-end reads only).
+  Default = 20.
+
+#### Fragment length (single-end data)
+
+kallisto needs the fragment length distribution to compute each gene's effective length, which
+PanScript uses for length scaling (`raw_counts`, `norm_counts`) and nTPM. With paired-end reads
+kallisto estimates it from the pairs. With single-end reads it **can't be estimated** (a read
+never shows where its fragment ends), so it has to be given:
+
+- **One value for the whole run:** `--fragment_len` and `--fragment_sd`, ideally from the library
+  preparation (for example a Bioanalyzer/TapeStation trace or the methods of the study, minus the
+  adapter lengths).
+- **Per sample**, when libraries differ (for example samples from several studies): add
+  `fragment_len` and `fragment_sd` columns to the metadata. Blank cells use the parameters.
+
+If any single-end sample runs with the defaults (150/20), the pipeline prints a warning. The
+values used for each sample are recorded in `pipeline_info/metadata_final_*.tsv`.
+
+How much it matters: the fragment length mostly affects short genes (a few hundred bp), whose
+effective length depends most on it. Comparing one gene across samples changes little as long as
+every sample uses the same value. Comparisons between genes (nTPM) are affected more.
 - `strandedness_check_reads`: the pipeline checks each library's strandedness by pseudo-aligning this many reads (the first N) in both orientations, and **warns** if the result disagrees with `--strandedness`. Results are in `pipeline_info/strandedness_check.tsv`. A wrong setting can discard most reads: with the test data, the reverse setting pseudo-aligns about 5% of reads versus about 50% with the correct forward setting. 0 skips the check. Default = 200000.
 - `max_missing_loci`: the pipeline checks that every locus Panaroo lists for an isolate is in that isolate's FASTA. Panaroo's status suffixes on locus IDs (`_len`, `_pseudo`, `_stop`) are ignored when matching, because they aren't part of the sequence ID. Missing loci can't be quantified, so their gene groups are `NA` for that sample. They're always listed in `pipeline_info/missing_loci.tsv` (with a per-sample summary in `pipeline_info/fasta_loci_summary.tsv`), and the run **stops** if more than this fraction of an isolate's loci are missing, which usually means the wrong FASTA or a mismatched `dna_sample_id`. Default = 0.5.
 - `group`: group for plots - must be one of the columns in metadata file.
