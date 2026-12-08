@@ -17,7 +17,7 @@
 */
 include {CHECK_META_FILE; CHECK_FASTA_LOCI} from './modules/metadata'
 include {FASTP} from './modules/trim_reads'
-include {KALLISTO_INDEX; KALLISTO_QUANT; MERGE_COUNTS_AND_LENS; CHECK_STRANDEDNESS} from './modules/kallisto'
+include {KALLISTO_INDEX; KALLISTO_QUANT; MERGE_COUNTS_AND_LENS; CHECK_STRANDEDNESS; RESOLVE_STRANDEDNESS} from './modules/kallisto'
 include {DESEQ_NORMALISE_COUNTS} from './modules/normalisation'
 include {UMAP_SAMPLES} from './modules/plots'
 include {SOFTWARE_VERSIONS} from './modules/versions'
@@ -234,11 +234,13 @@ workflow MAIN {
                 .combine(ch_index, by: 0)
                 .map { key, meta, reads, index -> [ meta, reads, index ] }
         )
-        ch_strandedness_tsv = CHECK_STRANDEDNESS.out.result
-            .collectFile(name: 'strandedness_check.tsv', keepHeader: true, skip: 1, sort: true,
-                         storeDir: "${params.outdir}/pipeline_info")
+        RESOLVE_STRANDEDNESS (
+            CHECK_STRANDEDNESS.out.result.collect()
+        )
+        ch_strandedness_tsv = RESOLVE_STRANDEDNESS.out.table
         ch_multiqc_files = ch_multiqc_files.mix(ch_strandedness_tsv)
         CHECK_STRANDEDNESS.out.message
+            .mix(RESOLVE_STRANDEDNESS.out.message)
             .filter { it.trim() }
             .subscribe { log.warn it.trim() }
     }
@@ -259,11 +261,9 @@ workflow MAIN {
     // Strandedness for each sample's quantification: the --strandedness value,
     // or (--strandedness auto) the value inferred by CHECK_STRANDEDNESS
     if (params.strandedness.toString() == 'auto') {
-        ch_inferred_strandedness = CHECK_STRANDEDNESS.out.result
-            .map { tsv ->
-                def row = tsv.splitCsv(header: true, sep: '\t')[0]
-                [ row.sample, row.used_strandedness as int ]
-            }
+        ch_inferred_strandedness = ch_strandedness_tsv
+            .splitCsv(header: true, sep: '\t')
+            .map { row -> [ row.sample, row.used_strandedness as int ] }
         ch_quant_input = ch_reads_for_quant
             .map { meta, reads, fasta -> [ meta.sample_id, meta, reads, fasta ] }
             .join(ch_inferred_strandedness)

@@ -110,3 +110,27 @@ process CHECK_STRANDEDNESS {
         --out ${name}.strandedness.tsv
     """
 }
+
+
+/*
+ * Combine the per-sample strandedness checks into one table. With
+ * --strandedness auto, samples whose strandedness couldn't be determined get
+ * the value shared by all determined samples (warning); the run stops if
+ * those disagree or none was determined.
+ */
+process RESOLVE_STRANDEDNESS {
+    tag "strandedness"
+    publishDir "${params.outdir}/pipeline_info", mode: params.publish_dir_mode
+
+    input:
+    path tables
+
+    output:
+    path "strandedness_check.tsv", emit: table
+    stdout emit: message
+
+    script:
+    """
+    strandedness_check.py resolve --out strandedness_check.tsv $tables
+    """
+}

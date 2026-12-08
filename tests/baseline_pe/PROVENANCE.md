@@ -14,6 +14,9 @@ simulation truth, `tests/check_pe_truth.py <results>`.
 | Inputs | `test_data/pe/`, simulated by `tests/simulate_pe_reads.py` (deterministic): 4 samples (PE_A, PE_B, PE_C1, PE_C2; C1/C2 are replicates of isolate SRR8737283), 30–60k read pairs, 2 x 100 bp, reverse-stranded, fragments ~ N(200, 50) |
 | Parameters | defaults (`strandedness=auto`, fastp defaults), `group=isolate` |
 
+## Later updates
+- 2026-12-09 (D7): `pipeline_info/strandedness_check.tsv` re-captured: new `used_source` column, rows sorted by sample. No matrix changed.
+
 ## Known properties of this baseline
 - Strandedness inferred reverse (2) for all samples (rf 99.7–99.99%, fr 0.03–0.27%).
 - kallisto: ≥ 99.98% of pairs pseudo-aligned (simulated reads, no contamination); estimated
