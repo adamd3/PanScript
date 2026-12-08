@@ -24,11 +24,14 @@ Check your setup with the small test dataset first:
 
     nextflow run adamd3/PanScript -profile test,docker --outdir test_results
 
+`-profile test` uses three real single-end samples. `-profile test_pe` uses four simulated
+paired-end samples (two from the same isolate) whose true expression is known.
+
 `nextflow run adamd3/PanScript --help` lists every parameter. Parameter values are checked before
 the run starts (types, allowed values and that input files exist), and misspelt parameter names are
 reported. Add `-resume` to restart a run from where it stopped, reusing finished steps.
 
-To run a specific release, add `-r <version>` (for example `-r v2.0.0`). This is recommended for
+To run a specific release, add `-r <version>` (for example `-r v2.1.0`). This is recommended for
 analyses you'll publish, so the exact pipeline version is recorded.
 
 ## Inputs
@@ -84,7 +87,20 @@ suffixes are visible in `gene_presence_absence.csv` (`gene_presence_absence_roar
   - `fastq1`: path to fastq file for RNA-Seq data
   - `fastq2`: (optional) path to 2nd fastq file for paired-end RNA-Seq data - leave blank for single-end data. All samples in a run must be the same type: the pipeline stops if some samples have `fastq2` and others don't
   - `fasta`: path to fasta file containing gene sequences
+  - `fragment_len`, `fragment_sd`: (optional, single-end only) the library's mean and standard
+    deviation of fragment length for this sample, overriding `--fragment_len`/`--fragment_sd`.
+    Blank cells use the parameters. See "Fragment length (single-end data)" below
+
+  Paths can be absolute, URLs, or relative. A relative path is looked up from the directory you
+  launch Nextflow in, and if it isn't there, from the metadata file's own directory.
   - Additional columns are optional
+
+  One row per RNA-seq sample. Several samples can come from the same isolate (replicates,
+  conditions or time points): give them the same `dna_sample_id` and the same `fasta`. The
+  pipeline builds one kallisto index per isolate and shares it between that isolate's samples,
+  and each isolate counts once in the median gene length used for length scaling (see
+  [normalisation.md](normalisation.md)). The run stops if a `sample_name` is repeated or if one
+  `dna_sample_id` is given more than one `fasta`.
 
   Example:
 
@@ -115,9 +131,12 @@ suffixes are visible in `gene_presence_absence.csv` (`gene_presence_absence_roar
 
 - `meta_file`: metadata file (see below).
 - `gpa_file`: gene presence/absence file from Panaroo (see below).
-- `strandedness`: Strandedness of the reads. 0 = unstranded, 1 = forward-stranded, 2 = reverse-stranded, `auto` = inferred separately for each sample by the strandedness check (see `strandedness_check_reads`; the run stops if a sample cannot be classified). Default = `auto`.
-- `fragment_len`: Estimated average fragment length for kallisto transcript quantification (only required for single-end reads). Default = 150.
-- `fragment_sd`: Estimated standard deviation of fragment length for kallisto transcript quantification (only required for single-end reads). Default = 20.
+- `strandedness`: Strandedness of the reads. 0 = unstranded, 1 = forward-stranded, 2 = reverse-stranded, `auto` = inferred separately for each sample by the strandedness check (see `strandedness_check_reads` and "Strandedness" below). Default = `auto`.
+- `fragment_len`: mean fragment length for kallisto (single-end reads only; paired-end fragment
+  lengths are estimated from the read pairs). Per-sample values in the metadata take precedence.
+  Default = 150.
+- `fragment_sd`: standard deviation of fragment length for kallisto (single-end reads only).
+  Default = 20.
 - `strandedness_check_reads`: the pipeline checks each library's strandedness by pseudo-aligning this many reads (the first N) in both orientations, and **warns** if the result disagrees with `--strandedness`. Results are in `pipeline_info/strandedness_check.tsv`. A wrong setting can discard most reads: with the test data, the reverse setting pseudo-aligns about 5% of reads versus about 50% with the correct forward setting. 0 skips the check. Default = 200000.
 - `max_missing_loci`: the pipeline checks that every locus Panaroo lists for an isolate is in that isolate's FASTA. Panaroo's status suffixes on locus IDs (`_len`, `_pseudo`, `_stop`) are ignored when matching, because they aren't part of the sequence ID. Missing loci can't be quantified, so their gene groups are `NA` for that sample. They're always listed in `pipeline_info/missing_loci.tsv` (with a per-sample summary in `pipeline_info/fasta_loci_summary.tsv`), and the run **stops** if more than this fraction of an isolate's loci are missing, which usually means the wrong FASTA or a mismatched `dna_sample_id`. Default = 0.5.
 - `group`: group for plots - must be one of the columns in metadata file.
@@ -128,6 +147,38 @@ suffixes are visible in `gene_presence_absence.csv` (`gene_presence_absence_roar
 - `outdir`: the output directory where the results will be saved (Default: `./results`).
 - `publish_dir_mode`: how results are saved in `outdir`. `copy` (the default) makes independent files, so you can delete Nextflow's `work/` directory afterwards. `symlink` saves disk space but the results then break if `work/` is deleted. Other options: `rellink`, `link`, `copyNoFollow`, `move`.
 - `skip_multiqc`: don't make the MultiQC report. Default = false.
+
+### Fragment length (single-end data)
+
+kallisto needs the fragment length distribution to compute each gene's effective length, which
+PanScript uses for length scaling (`raw_counts`, `norm_counts`) and nTPM. With paired-end reads
+kallisto estimates it from the pairs. With single-end reads it **can't be estimated** (a read
+never shows where its fragment ends), so it has to be given:
+
+- **One value for the whole run:** `--fragment_len` and `--fragment_sd`, ideally from the library
+  preparation (for example a Bioanalyzer/TapeStation trace or the methods of the study, minus the
+  adapter lengths).
+- **Per sample**, when libraries differ (for example samples from several studies): add
+  `fragment_len` and `fragment_sd` columns to the metadata. Blank cells use the parameters.
+
+If any single-end sample runs with the defaults (150/20), the pipeline prints a warning. The
+values used for each sample are recorded in `pipeline_info/metadata_final_*.tsv`.
+
+How much it matters: the fragment length mostly affects short genes (a few hundred bp), whose
+effective length depends most on it. Comparing one gene across samples changes little as long as
+every sample uses the same value. Comparisons between genes (nTPM) are affected more.
+
+### Strandedness
+
+With `--strandedness auto` (the default), each sample's strandedness is inferred from a subsample
+of its reads: forward if at least 80% of stranded pseudo-alignments are forward, reverse if at most
+20%, unstranded if 40–60%. A sample in between (or with too few pseudo-alignments) is
+**undetermined**. It's then quantified with the strandedness shared by all the samples that were
+determined, and the run prints a warning naming it. The run stops only if the determined samples
+disagree (for example some forward, some reverse) or none could be determined; then set
+`--strandedness` explicitly, or run different library types separately.
+`pipeline_info/strandedness_check.tsv` shows, for every sample, the fraction forward, the inferred
+value, the value used and where it came from (`used_source`: inferred, consensus or specified).
 
 ## Software profiles
 

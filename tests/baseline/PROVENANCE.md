@@ -26,6 +26,12 @@ The reference outputs that later changes are checked against (see `tests/README.
 - `umap_samples/`: `umap_coordinates.tsv` (deterministic with the fixed seed, so it's compared)
   and the plot
 
+## Later updates
+- 2026-12-09 (D7): `pipeline_info/strandedness_check.tsv` re-captured: new `used_source` column, rows sorted by sample. No matrix changed.
+- 2026-12-08 (D6): `pipeline_info/metadata_final_meta_merged.tsv` re-captured: it now records the
+  `fragment_len`/`fragment_sd` used for each single-end sample (150/20, the defaults). No matrix
+  changed.
+
 ## Known properties of this baseline
 - fastp keeps 99.0–99.4% of reads. Pseudo-alignment: 51.1% (ZG205864), 50.7% (ZG301975),
   47.4% (ZG302367).

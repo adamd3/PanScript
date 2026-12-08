@@ -32,13 +32,16 @@ jobs:
             python -m unittest discover -s tests/unit -v
 
   pipeline:
-    name: Test profile (Nextflow ${{ matrix.nxf }})
+    name: ${{ matrix.test }} (Nextflow ${{ matrix.nxf }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         # minimum supported version (manifest.nextflowVersion) and latest release
         nxf: ["24.10.0", "latest-stable"]
+        # test: single-end real reads (from GitHub main);
+        # test_pe: simulated paired-end reads with known truth (local files)
+        test: [test, test_pe]
     steps:
       - name: Check out pipeline code
         uses: actions/checkout@v5
@@ -59,11 +62,89 @@ jobs:
         run: echo "image=$(grep -oP "^process\.container\s*=\s*'\K[^']+" nextflow.config)" >> "$GITHUB_OUTPUT"
 
       - name: Run pipeline with test data
-        run: nextflow run ${GITHUB_WORKSPACE} -profile test,docker --outdir ./results
+        run: nextflow run ${GITHUB_WORKSPACE} -profile ${{ matrix.test }},docker --outdir ./results
 
       - name: Compare outputs with regression baseline
         # results/ contains symlinks into work/, so mount the workspace at the
         # same path inside the container
+        run: |
+          baseline=tests/baseline
+          if [ "${{ matrix.test }}" = test_pe ]; then baseline=tests/baseline_pe; fi
+          docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$GITHUB_WORKSPACE":"$GITHUB_WORKSPACE" -w "$GITHUB_WORKSPACE" \
+            "${{ steps.image.outputs.image }}" \
+            python tests/compare_to_baseline.py results --baseline "$baseline"
+
+      - name: Compare paired-end results with the simulation truth
+        if: matrix.test == 'test_pe'
+        run: |
+          docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$GITHUB_WORKSPACE":"$GITHUB_WORKSPACE" -w "$GITHUB_WORKSPACE" \
+            "${{ steps.image.outputs.image }}" \
+            python tests/check_pe_truth.py results
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nextflow-logs-${{ matrix.test }}-${{ matrix.nxf }}
+          path: |
+            .nextflow.log
+            results/pipeline_info/
+
+  # The other ways of providing the software (HPC clusters usually have
+  # Singularity/Apptainer, not Docker). Same test data, same baseline check.
+  engines:
+    name: Test profile (${{ matrix.profile }})
+    # 24.04: the Apptainer .deb needs libfuse3-3, which newer images don't have
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [singularity, apptainer, conda]
+    steps:
+      - name: Check out pipeline code
+        uses: actions/checkout@v5
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Nextflow
+        uses: nf-core/setup-nextflow@v2
+        with:
+          version: latest-stable
+
+      # Apptainer also provides the `singularity` command, so it serves both
+      # the singularity and apptainer profiles
+      - name: Install Apptainer
+        if: matrix.profile != 'conda'
+        uses: eWaterCycle/setup-apptainer@v2
+        with:
+          apptainer-version: 1.4.5
+
+      - name: Install conda
+        if: matrix.profile == 'conda'
+        uses: conda-incubator/setup-miniconda@v3
+        with:
+          miniforge-version: latest
+          auto-activate-base: true
+          conda-remove-defaults: true
+
+      - name: Get container image from nextflow.config
+        id: image
+        run: echo "image=$(grep -oP "^process\.container\s*=\s*'\K[^']+" nextflow.config)" >> "$GITHUB_OUTPUT"
+
+      - name: Run pipeline with test data
+        shell: bash -el {0}
+        run: |
+          mkdir -p "$RUNNER_TEMP/sif"
+          export NXF_SINGULARITY_CACHEDIR="$RUNNER_TEMP/sif" NXF_APPTAINER_CACHEDIR="$RUNNER_TEMP/sif"
+          nextflow run ${GITHUB_WORKSPACE} -profile test,${{ matrix.profile }} --outdir ./results
+
+      - name: Compare outputs with regression baseline
         run: |
           docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp \
             -v "$GITHUB_WORKSPACE":"$GITHUB_WORKSPACE" -w "$GITHUB_WORKSPACE" \
@@ -74,7 +155,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: nextflow-logs-${{ matrix.nxf }}
+          name: nextflow-logs-${{ matrix.profile }}
           path: |
             .nextflow.log
             results/pipeline_info/

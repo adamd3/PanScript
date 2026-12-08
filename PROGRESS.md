@@ -19,36 +19,66 @@ Read [CLAUDE.md](CLAUDE.md) first.
 
 ---
 
-## ▶ Start here (status as of 2026-11-19)
+## ▶ Start here (status as of 2026-12-08)
 
-**Where things stand.** Phases 0–2 done; Phase 3 done except the cheap wins from H6. Pipeline is
-**PanScript** (`adamd3/PanScript`, image `adamd3/panscript:2.0.0-dev`). `main` still has the old
-pre-2026 code; nothing released yet.
+**To resume:** read CLAUDE.md, then this section. Work is on `dev` (clean, pushed, CI green on
+all 8 jobs). No task is claimed or in progress, and there are no unmerged branches.
 
-**Done 2026-11-19, merged into `dev` (not yet pushed):**
-- `fix/panaroo-suffixes`: Q12/R12 suffix stripping, baseline **v4**, docs, and all
-  PROGRESS updates for the day.
-- `fix/reject-mixed-reads`: Q4/R5.
-- `feat/panaroo-helper-gz`: H4b, helper verified on a real Panaroo run.
-- `docs/nf-core-assessment`: H6 write-up.
+**2026-12-09:** all three showcase runs completed on dev 2408ff2 (details in `~/PanScript_data_processing/PROGRESS.md` P9). D7 (strandedness consensus) added at the user's request; next: release v2.1.0, then the user does the final runs with `-r v2.1.0`.
+
+**Earlier state (2026-12-08):** the user is starting the showcase runs on their server with
+`dev`. **Wait for the user's report** before doing more. Then: fix anything the runs reveal, and
+release **v2.1.0** from the `dev` commit that produced the showcase results (user agreed:
+release after the showcase run, so the paper cites a tested release). Everything for v2.1.0 is
+listed under "Unreleased" in CHANGELOG.md; no new image needed.
+
+**Released:** v2.0.0 (tag on `main`, image `adamd3/panscript:2.0.0` `sha256:7a1fbe6c…`, Zenodo
+concept DOI 10.5281/zenodo.24375403; v2.0.0: 10.5281/zenodo.24375404). `main` also has the DOI
+docs commit (915af91). Everything else since the release is on `dev` only and listed under
+"Unreleased" in CHANGELOG.md.
+
+**Related repos:** manuscript in `~/PanScript_manuscript`; the user is preparing the three
+showcase datasets (*S. pyogenes* emm28, *M. tuberculosis*, *P. aeruginosa*; 400–550 samples
+each) in `~/PanScript_data_processing` on a remote server. Don't do the data prep. RNA-seq quirks
+(e.g. *S. pyogenes* RNAtag-seq barcodes: `--fastp_args "--trim_front1 9"` if still in read 1;
+runs must be one strain each) are in `~/PanScript_data_processing/RNASEQ_NOTES.md`.
+
+**Done 2026-11-20** (details in "Pipeline readiness" below and in the M4 row):
+- D1: Singularity, Apptainer and conda profiles tested in CI (identical to baseline). Pixi isn't
+  supported by released Nextflow yet.
+- D2: one kallisto index per isolate, shared by its samples and the strandedness check;
+  metadata check rejects repeated `sample_name` and a `dna_sample_id` with two FASTAs.
+- D3: scale test (550 samples; 450 × 25,000 genes): no bottleneck, ≤ 2.8 GB per step.
+- D4: median gene length over isolates, not samples (user decision); R no longer mangles sample
+  names. The manuscript's Q6 notes this (Methods must say "over isolates").
+- D5: paired-end test (`-profile test_pe`, simulated, known truth, local files); in CI.
+- M4: new pipeline diagram (`docs/images/make_pipeline_diagram.py` → SVG/PNG), larger text.
+- Q15: DOI on `main`.
+- **D6 (2026-12-08):** single-end fragment length: per-sample `fragment_len`/`fragment_sd`
+  metadata columns, values recorded in `metadata_final`, warning when defaults are used.
 
 **Next steps, in order:**
-1. **Release v2.0.0** in progress on `release/v2.0.0`: MultiQC (H12) and docs (H13) done; image `adamd3/panscript:2.0.0` pushed 2026-11-19 (`sha256:7a1fbe6c…`, user OK).
-2. **Release v2.0.0** (needs user OK): add MultiQC (H12) to `environment.yml`, build and push
-   `adamd3/panscript:2.0.0` with `scripts/build_and_push_image.sh 2.0.0`; set it in
-   `nextflow.config`; manifest `version = '2.0.0'`; CHANGELOG; CITATION.cff; merge `dev` into
-   `main`; tag `v2.0.0`; Zenodo DOI (H7 remaining).
-3. **Manuscript** M1 (outline), M2 (benchmark design, including PanXpress and microberna
-   comparisons), M3 (showcase dataset), M4 (redraw the pipeline diagram).
-4. **Smaller open items:** R7 (document the recommended downstream DE workflow), H3 remainder (a
-   test option using local `test_data/` instead of GitHub URLs).
+1. **When the user's showcase data is ready:** help run PanScript on it (likely on their server
+   with Singularity/Apptainer and a `-c` site config; see docs/usage.md "Running on a cluster").
+   Watch for: missing-loci report, strandedness table, pseudo-alignment rates, run time.
+2. **Release v2.1.0** right after the showcase runs work (D2/D4 change results for replicate designs, so
+   the paper should cite a release that includes them). The image doesn't need rebuilding (no
+   environment change): bump `manifest.version`, CHANGELOG, merge `dev` → `main`, tag,
+   `gh release create`.
+3. Smaller items, any time: R7 (document a downstream DE workflow), H3 remainder (local
+   single-end test option; test_pe already reads local files), H8 (minor code issues).
+4. CITATION.cff co-authors (the user will supply them).
+
+For later releases: bump `manifest.version`, build/push a new image with
+`scripts/build_and_push_image.sh`, update `process.container`, CHANGELOG, merge `dev` → `main`,
+tag, and `gh release create` (Zenodo mints a new version DOI automatically).
 
 ---
 
 ## Plan (overview)
 
-Status: Phase 0 ✓ · Phase 1 ✓ · Phase 1b ✓ · Phase 2 ✓ · Phase 3 mostly ✓ (cheap wins H9–H14 and parts of H7 left) ·
-Phase 4: renamed ✓, release pending · Phase 5 not started.
+Status: Phase 0 ✓ · Phase 1 ✓ · Phase 1b ✓ · Phase 2 ✓ · Phase 3 ✓ (except the H3 local-test option) ·
+Phase 4 ✓ (v2.0.0 released 2026-11-19) · Phase 5: manuscript in `~/PanScript_manuscript`; pipeline readiness D1–D5 ✓ (2026-11-20).
 
 Phases run in order. Within a phase, tasks on separate branches can run in parallel.
 
@@ -127,17 +157,30 @@ results need the Phase 1–2 pipeline.
 | H12 | MultiQC report (fastp + kallisto). | DONE (2026-11-19, `release/v2.0.0`) | **Result:** `MULTIQC` process (`modules/multiqc.nf`, `assets/multiqc_config.yml`), MultiQC 1.35 in `environment.yml`. Sections: general stats, fastp, kallisto (from new `kallisto_quant/<sample>.kallisto.log`), and our strandedness and missing-loci tables as custom content. Sample names aligned across sections. `--skip_multiqc`. Tested with the MultiQC biocontainer before the image rebuild; expression matrices unchanged. |
 | H13 | nf-core-style docs. | DONE (2026-11-19, `release/v2.0.0`) | **Result:** README slimmed to intro, quick start, outputs summary and citation; details moved to `docs/usage.md` and new `docs/output.md`; `CITATIONS.md`, `CHANGELOG.md` (v2.0.0 vs 1.x, incl. breaking changes) and `CITATION.cff` added. **NEEDS USER:** ORCID / co-authors for CITATION.cff. |
 | H14 | Config overhaul: no site-specific profiles. | DONE (2026-11-19, `feat/config-overhaul`) | **Result:** removed the `cambridge` and `slurm` profiles (user: relics; site settings go in a `-c` config, documented in README "Running on a cluster"), the unused `name`, `cachedir` and `config_profile_*` params, and the Singularity `--bind $PWD`/cacheDir (use `NXF_SINGULARITY_CACHEDIR`). Added an `apptainer` profile. The `test` profile no longer picks the container engine itself: use `-profile test,docker` (or singularity/apptainer/conda). Outputs identical to baseline v4. Resource limits (`max_*` params vs `resourceLimits`) and right-sizing the process labels wait on Q14. |
-| H7 | Clean up the repo. | MOSTLY DONE (2026-11-18, `chore/cleanup`) | **Result:** deleted the 3 empty `test_data/.!NNNNN!*.fq.gz` files; replaced the untracked `docker_build_and_push.sh` (pushed `:latest`) with `scripts/build_and_push_image.sh <version>` (reads the repo from nextflow.config, builds, smoke-tests, runs unit tests in the image, asks before pushing). **Remaining:** CITATION.cff and Zenodo DOI (at release). Stray zero-byte `test_data/.!NNNNN!*.fq.gz` files (failed-transfer leftovers, untracked). Decide whether to commit `docker_build_and_push.sh`. Add a CITATION.cff and a Zenodo DOI before submission. |
+| H7 | Clean up the repo. | DONE (2026-11-19: CITATION.cff, Zenodo DOI at the v2.0.0 release) — was MOSTLY DONE (2026-11-18, `chore/cleanup`) | **Result:** deleted the 3 empty `test_data/.!NNNNN!*.fq.gz` files; replaced the untracked `docker_build_and_push.sh` (pushed `:latest`) with `scripts/build_and_push_image.sh <version>` (reads the repo from nextflow.config, builds, smoke-tests, runs unit tests in the image, asks before pushing). **Remaining:** CITATION.cff and Zenodo DOI (at release). Stray zero-byte `test_data/.!NNNNN!*.fq.gz` files (failed-transfer leftovers, untracked). Decide whether to commit `docker_build_and_push.sh`. Add a CITATION.cff and a Zenodo DOI before submission. |
 | H8 | Fix minor code issues (R8). | TODO | No output change. |
 
 ### Manuscript (Genome Biology)
 
 | # | Task | Status | Notes |
 |---|------|--------|-------|
-| M1 | Draft an outline for a Genome Biology "Method" or "Software" article. | TODO | Check the current GB article types and requirements: availability, OSI licence (MIT ✓), archived version. |
-| M2 | Plan benchmarking and validation. | TODO | **Related tools to compare against or discuss:** PanXpress (PyPI `panxpress`: pan-transcriptomic gapped k-mer index, alignment-free, includes its own annotation-correction step); the Greene lab "2022-microberna" single-pangenome versus best-genome comparison (github.com/greenelab/2022-microberna); single-reference mapping. Run a full literature search during M1. For example, compare against single-reference mapping (such as PAO1) on multi-isolate datasets; use simulated reads with known expression for different isolate sets and accessory fractions; check robustness of core-gene size factors as core size shrinks. The design needs input from the user. |
-| M3 | Choose the showcase dataset(s). | TODO | Test data is *P. aeruginosa* (SRX5123741/2/4, the HZI AMR cohort). |
-| M4 | Redraw the pipeline diagram (`docs/images/panscript_pipeline_lowres.png`). | TODO | The current image shows the old name and the old steps (Trim Galore/FastQC, RPKM). It should show input checks, fastp, per-isolate kallisto, ortholog merging, core-genome size factors, nTPM, UMAP. Useful as manuscript Figure 1. |
+| M1–M3 | Outline, benchmark design, showcase datasets. | MOVED (2026-11-20) | **The manuscript lives in a separate repo, `~/PanScript_manuscript`** (private GitHub `adamd3/PanScript_manuscript`, its own CLAUDE.md and PROGRESS.md; outline, literature notes and Background/Methods drafts already there). Showcase datasets: *S. pyogenes* emm28, *M. tuberculosis*, *P. aeruginosa* (414–535 samples each). **The user prepares the data (Panaroo, RNA-seq downloads) on a remote server in `~/PanScript_data_processing`. Agents working on the pipeline don't touch that repo or do the data prep.** |
+| M4 | Redraw the pipeline diagram. | DONE (2026-11-20, `docs/pipeline-diagram`) | New `docs/images/panscript_pipeline.svg` + `.png` (2x), generated by `docs/images/make_pipeline_diagram.py`; replaces `panscript_pipeline_lowres.png` in the README. Metro-style: genome track (annotated genomes → Panaroo → per-isolate gene sets; no gene prediction step, per user) and RNA-seq track (reads, metadata) meet at input checks, per-isolate index / fastp, kallisto; then merge into gene groups (gene_presence_absence input), length scaling → raw_counts, core size factors → norm_counts, nTPM → ntpm, reports (UMAP, MultiQC, versions), downstream analysis. Candidate for manuscript Fig. 1 (may need restyling to the journal's figure specs). |
+
+### Pipeline readiness for the showcase datasets (2026-11-20)
+
+Goal: the pipeline runs cleanly on the user's server with 400–550 samples per species as soon as
+the data is ready.
+
+| # | Task | Status | Notes |
+|---|------|--------|-------|
+| D1 | Test the Singularity/Apptainer profiles (never run so far) and add an Apptainer job to CI. | DONE (2026-11-20, `ci/apptainer-conda`) | New CI job `engines` runs the test profile with `singularity`, `apptainer` and `conda` and checks against the baseline: **all three identical to baseline v4**. Apptainer is installed with `eWaterCycle/setup-apptainer` (it also provides `singularity`). The job runs on `ubuntu-24.04` because the Apptainer .deb needs libfuse3-3, missing from newer images. Singularity can't run natively on macOS, so CI is where it's tested. **Pixi:** not supported by released Nextflow (only draft PRs #6157/#6342 for a `package` directive with a pixi provider, 2026-11); revisit when it ships. |
+| D2 | Build each isolate's kallisto index once and share it (strandedness check + quantification). | DONE (2026-11-20, `feat/shared-kallisto-index`) | New `KALLISTO_INDEX` process, one task per `dna_sample_id`; `CHECK_STRANDEDNESS` and `KALLISTO_QUANT` take the index instead of the FASTA (keyed by `dna_sample_id`, because fastp re-emits the FASTA from its work dir, so paths differ). `check_metadata.py` now stops on repeated `sample_name` or a `dna_sample_id` with more than one `fasta`. Outputs identical to baseline v4 (CI). Before: 2 index builds per sample; now 1 per isolate. |
+| D3 | Scale test with synthetic data: ~500 samples through merge, DESeq2, UMAP and MultiQC. | DONE (2026-11-20) | Synthetic data (scratch, not kept). 550 samples (275 isolates × 2), 6,000 genes: merge counts 10 s / 0.5 GB, merge lens 11 s / 0.5 GB, normalisation 12 s / 1.5 GB. 450 samples × 25,000 genes (a large *P. aeruginosa*-sized pangenome): merges 47–51 s / 1.6 GB each, normalisation 26 s / 2.8 GB; outputs 44–200 MB per matrix. `CHECK_FASTA_LOCI` 0.6–0.9 s per sample. **No bottleneck**: all within `process_single` (8 GB). Not measured: UMAP and MultiQC (Docker wasn't running; both are light at this size). The real cost is per-sample fastp/kallisto, which runs in parallel. |
+| D5 | Paired-end test data and a paired-end CI run. | DONE (2026-11-20, `feat/pe-test-data`) | `tests/simulate_pe_reads.py` (deterministic) writes `test_data/pe/`: 4 samples (PE_A, PE_B, PE_C1/PE_C2 = replicates of SRR8737283) from the 3 test isolates' FASTAs, 30–60k pairs, 2×100 bp, reverse-stranded, fragments N(200, 50), adapter read-through, 0.2% errors, truth in `truth.tsv.gz` (~7 MB total). New `-profile test_pe` (`configs/test_pe.config`) reads them from `projectDir`, so CI tests the branch's data. To allow that, **relative paths in the metadata now fall back to the metadata file's directory** when they don't exist relative to the launch directory (`resolve_input()` in main.nf; previously an error, so no change for working inputs). Baseline `tests/baseline_pe` (PROVENANCE.md); `tests/check_pe_truth.py` checks strandedness = 2 and log-scale r ≥ 0.98 against truth (got 0.997–0.999). CI `pipeline` job now runs test and test_pe on both Nextflow versions. Results: strandedness reverse for all, fragment length 198–199 estimated, fastp trimmed adapters from ~2% of reads, 3 indexes for 4 samples. |
+| D7 | `--strandedness auto`: one undetermined sample stopped the whole run. | DONE (2026-12-09, `feat/strandedness-consensus`) | Found in the *P. aeruginosa* showcase run (2026-12-08): F2165 at 67% forward stopped the run; in the completed run 14 of 413 samples were 65–79% forward, none below 50%. **User approved (2026-12-09):** under `auto`, an undetermined sample gets the strandedness shared by all determined samples, with one warning naming them; the run stops only if the determined samples disagree or none was determined. New `strandedness_check.py resolve` + `RESOLVE_STRANDEDNESS` process (replaces the collectFile); `strandedness_check.tsv` gains `used_source` (inferred / consensus of N samples / specified) and is sorted by sample. Under `auto`, quantification now waits for all strandedness checks (they're quick). Thresholds unchanged (80% / 40–60%). Docs: usage.md "Strandedness" section (also moved the fragment-length section out of the parameter list). Verified: both test profiles' matrices identical to baselines (strandedness tables re-captured); end-to-end run with one sample made 63% forward → quantified forward with a warning. |
+| D4 | Pipeline-side answers to manuscript Q6 (`~/PanScript_manuscript/PROGRESS.md`). | DONE (2026-11-20, `fix/median-per-isolate`) | (a) **User decision 2026-11-20: M_g is now a median over isolates** (each isolate's median over its samples first), so replicates don't weigh an isolate more. `DESeq2_normalise_counts.R` takes `--metadata`. Also fixed: R mangled sample names such as `PA-01` → `PA.01` or `1234` → `X1234` in the output matrices (`check.names = FALSE`). Test data has one sample per isolate, so outputs are identical to baseline v4; new unit test with a replicate isolate. (b) Documented in `docs/normalisation.md` (step 3 already says no-NA genes; DESeq2's zero-drop noted there). (c) = D2. **Tell the manuscript repo:** Methods should say the median is over isolates. |
+| D6 | Single-end fragment length (`--fragment_len`/`--fragment_sd`, defaults 150/20). Flagged 2026-12-08 by the data-processing work (`~/PanScript_data_processing`, PROGRESS.md Q14): two of the three showcase datasets are single-end (*S. pyogenes*: NextSeq 500, 68 bp reads; *P. aeruginosa*: HiSeq 2500, 51 bp). | DONE (2026-12-08, `feat/fragment-length`) | **Not auto-detectable:** single-end reads never show the fragment's far end, so its length isn't in the data; this is why kallisto requires `-l/-s` for single-end runs and Salmon uses a fixed default (250 ± 25). User's note (2026-12-08): Salmon's default reflects mainly eukaryotic (poly-A) libraries; prokaryotic single-end RNA-seq often has shorter fragments (and short reads: 51 and 68 bp in the showcase data), so a bacteria-oriented default can sensibly be lower than 250. The 150/20 default came from an earlier dataset (user). **Why it matters:** kallisto uses the fragment-length distribution for effective lengths, which feed PanScript's length scaling (raw/norm counts) and nTPM; short genes (a few hundred bp) are affected most. Comparisons of one gene across samples change little if every sample uses the same value; between-gene comparisons (nTPM) change more. **Options (see Q16):** (a) per-sample optional `fragment_len`/`fragment_sd` metadata columns overriding the params (datasets/libraries differ); (b) warn when single-end data run with the default values, so users set them deliberately; (c) record the values used in `pipeline_info` / MultiQC; (d) document the sensitivity (e.g. a short note or test in docs/usage.md); (e) change the default to a more typical value (output change). Needed before the showcase single-end runs. **Implemented (user: options (a) or (b), Claude to decide; did (a)+(b)+(c)):** (a) optional per-sample `fragment_len`/`fragment_sd` metadata columns override the params; blank cells fall back (`check_metadata.py` fills and validates them: positive numbers, else the run stops naming the sample); (b) warning when single-end samples use the defaults 150/20 (also if given explicitly on the command line, since they're indistinguishable); a warning if the columns are given for paired-end data (ignored); (c) values used recorded in `pipeline_info/metadata_final_*.tsv` (single-end runs only). Docs: usage.md "Fragment length (single-end data)" (incl. sensitivity, so (d) too). (e) not done (no default change). Outputs: matrices identical to both baselines; SE `metadata_final` gains the two columns (baseline file re-captured). Verified end to end: per-sample value reaches both kallisto quant and the strandedness check. |
 
 ### T0 procedure (baseline run)
 
@@ -217,6 +260,9 @@ data on a branch get tested, and runs need no network.
 
 ## Open questions for the user
 
+- Q16: resolved 2026-12-08 (D6: options (a)+(b)+(c) implemented). Was (from the data-processing work; see D6): how should single-end fragment length be handled? It can't be estimated from single-end reads. Which of D6's options (a)–(e) to implement before the showcase runs? For the showcase itself the values will be set per dataset (from the papers' library prep if reported, otherwise a stated assumption).
+- Q15: resolved 2026-11-20 (merged; 915af91 on `main`). Was: merge the DOI docs commit (078b454, docs only) from `dev` into
+  `main` now, so the GitHub front page shows the DOI, or leave it for the next release?
 - Q1–Q3: resolved 2026-11-18 (see Decision log).
 - Q1b: resolved 2026-11-18. Keep `ntpm.tsv`; the "n" (normalised) is explained in the README and docs.
 - Q9: resolved 2026-11-18 → P9 (fixed seed; rewrite the UMAP in Python).
@@ -227,13 +273,11 @@ data on a branch get tested, and runs need no network.
 - Q14: resolved 2026-11-19 (user: go ahead). Done in H15. Was: raise the minimum Nextflow from 23.10 to 24.10? It enables `resourceLimits` (replacing the `max_cpus`/`max_memory` params and closures) and a current nf-schema (2.4.x; 2.6+ needs 25.10 and Java 17). Also: right-size the process labels (kallisto currently asks for 12 CPUs / 72 GB, far more than bacterial gene sets need).
 - Q13: resolved 2026-11-19. Adopt all the cheap wins in `docs/nf-core-assessment.md` (H9–H14); the user approved the output changes they bring.
 - Q4: resolved 2026-11-19. Reject mixed single-end and paired-end input with a clear error (R5).
-- **Q5 (H1):** Name ideas: should the name stress pangenome, isolate-specific or reference-free?
 - Q6: resolved 2026-11-18 → P7. The FASTA files are per-isolate CDS from Bakta or Prokka, the same
   annotation that goes into Panaroo, supplied by the user. Pseudogenes are wanted *if* the user
   supplies their sequences.
-- **Q7a (R10):** Set `strandedness = 1` in the test profile? That changes the baseline, so it
-  would be re-captured. (Q7b resolved → P8. Q7c: the user should check any real analyses of this
-  cohort for the setting they used.)
+- Q7b resolved → P8. Q7c: the user should check any real analyses of this cohort for the
+  strandedness setting they used.
 - Q8: resolved 2026-11-18. Fail when more than 50% of a sample's loci are missing from its
   FASTA; warn otherwise.
 - Q7a: resolved 2026-11-18. The test profile now uses `strandedness = 1`, and the baseline was
@@ -262,6 +306,7 @@ data on a branch get tested, and runs need no network.
 | 2026-11-18 | Pipeline renamed to **PanScript**; image `adamd3/panscript`. | User decision after several rounds (see Q5). Docker needs lowercase names. |
 | 2026-11-18 | Git workflow: `main` (releases) / `dev` (integration) / feature branches; no AI attribution in commits. | User delegated branching; user request on attribution. |
 | 2026-11-19 | Strip Panaroo status suffixes when matching locus IDs (Q12/R12); baseline v4. | The suffixes aren't part of the sequence ID, so ~0.6% of genes per isolate (39 core) were NA for no biological reason. Raw ID is tried first so a real ID ending in `_stop` still wins. |
+| 2026-11-19 | Released v2.0.0 (tag, GitHub release, image `adamd3/panscript:2.0.0`, Zenodo DOI 10.5281/zenodo.24375403). | User approved the image push and release. |
 | 2026-11-19 | Validate params with our own schema-driven code, not the nf-schema plugin (H9). | nf-schema 2.4.2 breaks on Nextflow 26 (string CLI values, ignored config); unpinned versions print a warning banner on every run. Own code is version-proof and needs no plugin download. |
 | 2026-11-19 | Minimum Nextflow raised to 24.10 (H15). | Needed for `resourceLimits` and a current nf-schema; 24.10 is two years old. Users on 23.x must upgrade. |
 | 2026-11-19 | No site-specific profiles in `nextflow.config` (H14). | User: the `cambridge`/`slurm` profiles are relics; site settings belong in a user `-c` config. |

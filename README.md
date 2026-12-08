@@ -13,7 +13,7 @@
 
 **PanScript** is a Nextflow pipeline for bacterial RNA-Seq analysis across genomically diverse isolates, without a single reference genome. Reads from each isolate are pseudo-aligned to that isolate's own gene set, and expression is merged across isolates through the orthologous gene groups of a [Panaroo](https://gthlab.au/panaroo/) pangenome.
 
-![PanScript](docs/images/panscript_pipeline_lowres.png)
+![PanScript pipeline](docs/images/panscript_pipeline.png)
 
 ## Pipeline summary
 
@@ -40,7 +40,7 @@ The pipeline requires the output from a pan-genome analysis with [`Panaroo`](htt
    metadata template from a Panaroo output directory (see [usage](docs/usage.md#inputs)).
 4. Run the pipeline:
 
-       nextflow run adamd3/PanScript -r v2.0.0 \
+       nextflow run adamd3/PanScript -r v2.1.0 \
            --meta_file metadata.tsv \
            --gpa_file gene_presence_absence.csv \
            --outdir results \

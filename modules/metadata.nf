@@ -7,11 +7,13 @@ process CHECK_META_FILE {
 
     output:
     path 'metadata_final_*.tsv', emit: sample_metadata
+    stdout emit: message
 
     script:
     def output_file = "metadata_final_${metadata.baseName}.tsv"
     """
-    check_metadata.py $metadata ${output_file}
+    check_metadata.py $metadata ${output_file} \
+        --fragment_len ${params.fragment_len} --fragment_sd ${params.fragment_sd}
     """
 }
 

@@ -2,6 +2,40 @@
 
 All notable changes to PanScript. Versions follow [semantic versioning](https://semver.org/).
 
+## v2.1.0 (2026-12-09)
+
+Developed with test runs on three showcase datasets (*M. tuberculosis*, 479 paired-end samples; *S. pyogenes*, 441
+single-end; *P. aeruginosa*, 413 single-end). Same container image as v2.0.0
+(`adamd3/panscript:2.0.0`): no tool versions changed.
+
+### Changes to outputs
+
+- **Median gene length over isolates, not samples:** when length-scaling counts, each isolate
+  counts once, however many RNA-seq samples it has (each isolate's median over its samples
+  first). Results are unchanged when every isolate has the same number of samples.
+- **Sample names kept as given** in `raw_counts.tsv`, `norm_counts.tsv` and `ntpm.tsv`
+  (previously R changed names such as `PA-01` to `PA.01` and `1234` to `X1234`).
+
+### Other changes
+
+- `--strandedness auto` no longer stops the run when a sample's strandedness can't be determined
+  (for example 67% forward): it gets the strandedness shared by all the determined samples, with
+  a warning. The run stops only if those disagree or none was determined.
+  `strandedness_check.tsv` has a new `used_source` column and is sorted by sample.
+- Single-end fragment length can be set per sample with optional `fragment_len`/`fragment_sd`
+  metadata columns (blank cells use `--fragment_len`/`--fragment_sd`). The values used are
+  recorded in `pipeline_info/metadata_final_*.tsv`, and the run warns when single-end samples
+  use the defaults (150/20).
+- One kallisto index per isolate, shared by its samples and the strandedness check (previously
+  built twice per sample).
+- The metadata check stops the run if a `sample_name` is repeated or a `dna_sample_id` has more
+  than one `fasta`.
+- Relative paths in the metadata are also looked up relative to the metadata file's directory
+  when they don't exist relative to the launch directory.
+- New `-profile test_pe`: simulated paired-end reads with known truth.
+- CI also tests the Singularity, Apptainer and conda profiles, and the paired-end test.
+- New pipeline diagram.
+
 ## v2.0.0 (2026-11-19)
 
 The first release as **PanScript** (previously StrainQuant). Versions before 2026 count as 1.x.

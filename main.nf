@@ -17,7 +17,7 @@
 */
 include {CHECK_META_FILE; CHECK_FASTA_LOCI} from './modules/metadata'
 include {FASTP} from './modules/trim_reads'
-include {KALLISTO_QUANT; MERGE_COUNTS_AND_LENS; CHECK_STRANDEDNESS} from './modules/kallisto'
+include {KALLISTO_INDEX; KALLISTO_QUANT; MERGE_COUNTS_AND_LENS; CHECK_STRANDEDNESS; RESOLVE_STRANDEDNESS} from './modules/kallisto'
 include {DESEQ_NORMALISE_COUNTS} from './modules/normalisation'
 include {UMAP_SAMPLES} from './modules/plots'
 include {SOFTWARE_VERSIONS} from './modules/versions'
@@ -37,21 +37,43 @@ def create_fastq_channel(LinkedHashMap row) {
     meta.sample_id     = row.sample_name
     meta.dna_sample_id = row.dna_sample_id
     meta.paired_end    = row.paired.toBoolean()
+    // single-end only: fragment length mean/sd used by kallisto (per sample,
+    // filled in by CHECK_META_FILE from the metadata or the parameters)
+    if (!meta.paired_end) {
+        meta.fragment_len = row.fragment_len
+        meta.fragment_sd  = row.fragment_sd
+    }
 
     // add path(s) of the fastq file(s) to the metadata
     def seq_meta = []
-    if (!file(row.fastq1).exists()) {
+    def fastq1 = resolve_input(row.fastq1)
+    def fasta  = resolve_input(row.fasta)
+    if (!fastq1.exists()) {
         error("ERROR: Please check input samplesheet -> Read 1 FastQ file does not exist!\n${row.fastq1}")
     }
     if (meta.paired_end) {
-        if (!file(row.fastq2).exists()) {
+        def fastq2 = resolve_input(row.fastq2)
+        if (!fastq2.exists()) {
             error("ERROR: Please check input samplesheet -> Read 2 FastQ file does not exist!\n${row.fastq2}")
         }
-        seq_meta = [ meta, [ file(row.fastq1), file(row.fastq2) ], file(row.fasta) ]
+        seq_meta = [ meta, [ fastq1, fastq2 ], fasta ]
     } else {
-        seq_meta = [ meta, file(row.fastq1), file(row.fasta) ]
+        seq_meta = [ meta, fastq1, fasta ]
     }
     return seq_meta
+}
+
+// A path in the metadata file: absolute, a URL, or relative to the launch
+// directory. A relative path that doesn't exist there is looked up relative to
+// the metadata file's own directory instead (used by the test_pe profile, whose
+// metadata sits next to its reads inside the pipeline).
+def resolve_input(String p) {
+    def f = file(p)
+    if (f.exists() || p.startsWith('/') || p ==~ /^[A-Za-z][A-Za-z0-9+.-]*:.*/) {
+        return f
+    }
+    def alt = file(params.meta_file.toString()).parent.resolve(p).normalize()
+    return alt.exists() ? alt : f
 }
 
 
@@ -164,6 +186,9 @@ workflow MAIN {
         ch_samples
     )
     ch_metadata = CHECK_META_FILE.out.sample_metadata
+    CHECK_META_FILE.out.message
+        .filter { it.trim() }
+        .subscribe { log.warn it.trim() }
 
     ch_metadata
         .splitCsv(header: true, sep:'\t')
@@ -189,17 +214,33 @@ workflow MAIN {
         .subscribe { log.warn it.trim() }
 
     /*
+     *  One kallisto index per isolate FASTA, shared by all of that isolate's
+     *  samples (keyed by dna_sample_id; CHECK_META_FILE ensures one FASTA each)
+     */
+    KALLISTO_INDEX (
+        ch_raw_reads
+            .map { meta, reads, fasta -> [ meta.dna_sample_id, fasta ] }
+            .unique { it[0] }
+    )
+    ch_index = KALLISTO_INDEX.out.index
+
+    /*
      *  Check library strandedness on a subsample of reads (warns on mismatch)
      */
     if ((params.strandedness_check_reads as long) > 0) {
         CHECK_STRANDEDNESS (
             ch_raw_reads
+                .map { meta, reads, fasta -> [ meta.dna_sample_id, meta, reads ] }
+                .combine(ch_index, by: 0)
+                .map { key, meta, reads, index -> [ meta, reads, index ] }
         )
-        ch_strandedness_tsv = CHECK_STRANDEDNESS.out.result
-            .collectFile(name: 'strandedness_check.tsv', keepHeader: true, skip: 1, sort: true,
-                         storeDir: "${params.outdir}/pipeline_info")
+        RESOLVE_STRANDEDNESS (
+            CHECK_STRANDEDNESS.out.result.collect()
+        )
+        ch_strandedness_tsv = RESOLVE_STRANDEDNESS.out.table
         ch_multiqc_files = ch_multiqc_files.mix(ch_strandedness_tsv)
         CHECK_STRANDEDNESS.out.message
+            .mix(RESOLVE_STRANDEDNESS.out.message)
             .filter { it.trim() }
             .subscribe { log.warn it.trim() }
     }
@@ -220,11 +261,9 @@ workflow MAIN {
     // Strandedness for each sample's quantification: the --strandedness value,
     // or (--strandedness auto) the value inferred by CHECK_STRANDEDNESS
     if (params.strandedness.toString() == 'auto') {
-        ch_inferred_strandedness = CHECK_STRANDEDNESS.out.result
-            .map { tsv ->
-                def row = tsv.splitCsv(header: true, sep: '\t')[0]
-                [ row.sample, row.used_strandedness as int ]
-            }
+        ch_inferred_strandedness = ch_strandedness_tsv
+            .splitCsv(header: true, sep: '\t')
+            .map { row -> [ row.sample, row.used_strandedness as int ] }
         ch_quant_input = ch_reads_for_quant
             .map { meta, reads, fasta -> [ meta.sample_id, meta, reads, fasta ] }
             .join(ch_inferred_strandedness)
@@ -236,6 +275,9 @@ workflow MAIN {
 
     KALLISTO_QUANT (
         ch_quant_input
+            .map { meta, reads, fasta, strandedness -> [ meta.dna_sample_id, meta, reads, strandedness ] }
+            .combine(ch_index, by: 0)
+            .map { key, meta, reads, strandedness, index -> [ meta, reads, index, strandedness ] }
     )
     ch_kallisto_out_dirs = KALLISTO_QUANT.out.kallisto_out_dirs
     ch_multiqc_files = ch_multiqc_files.mix(KALLISTO_QUANT.out.log)
@@ -265,7 +307,8 @@ workflow MAIN {
      *  Get size-factor-scaled counts
      */
     DESEQ_NORMALISE_COUNTS (
-        ch_kallisto_merged_out
+        ch_kallisto_merged_out,
+        ch_metadata
     )
     ch_norm_counts = DESEQ_NORMALISE_COUNTS.out.norm_counts
     ch_scaled_counts = DESEQ_NORMALISE_COUNTS.out.scaled_counts

@@ -72,8 +72,8 @@ and a fixed `--seed`, so it's reproducible.
 
 | File | What it is |
 |---|---|
-| `metadata_final_*.tsv` | The metadata as used by the run (with a `paired` column added). |
+| `metadata_final_*.tsv` | The metadata as used by the run (with a `paired` column added, and for single-end runs the `fragment_len`/`fragment_sd` used for each sample). |
 | `missing_loci.tsv` | One row per locus that Panaroo lists for an isolate but that isn't in its FASTA (empty if none). Those loci can't be quantified. Flags: `refound_stop` / `refound_len` (Panaroo "refound" genes), `split_partial` (only some loci of a split gene are missing, so it's undercounted), `split_all_missing`. |
 | `fasta_loci_summary.tsv` | Per sample: loci listed, loci missing and gene groups affected. |
-| `strandedness_check.tsv` | Per sample: reads tested, the share pseudo-aligning in each orientation, the inferred strandedness, the strandedness specified, whether they agree, and the strandedness used for quantification. |
+| `strandedness_check.tsv` | Per sample: reads tested, the share pseudo-aligning in each orientation, the inferred strandedness, the strandedness specified, whether they agree, the strandedness used for quantification and where it came from (`used_source`: inferred, the consensus of the other samples, or specified). |
 | `software_versions.yml` | Versions of the pipeline, Nextflow, the container image and every tool used. Useful for a methods section. |
