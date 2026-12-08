@@ -19,10 +19,16 @@ Read [CLAUDE.md](CLAUDE.md) first.
 
 ---
 
-## ▶ Start here (status as of 2026-11-20, end of day)
+## ▶ Start here (status as of 2026-12-08)
 
 **To resume:** read CLAUDE.md, then this section. Work is on `dev` (clean, pushed, CI green on
 all 8 jobs). No task is claimed or in progress, and there are no unmerged branches.
+
+**Current state (2026-12-08):** the user is starting the showcase runs on their server with
+`dev`. **Wait for the user's report** before doing more. Then: fix anything the runs reveal, and
+release **v2.1.0** from the `dev` commit that produced the showcase results (user agreed:
+release after the showcase run, so the paper cites a tested release). Everything for v2.1.0 is
+listed under "Unreleased" in CHANGELOG.md; no new image needed.
 
 **Released:** v2.0.0 (tag on `main`, image `adamd3/panscript:2.0.0` `sha256:7a1fbe6c…`, Zenodo
 concept DOI 10.5281/zenodo.24375403; v2.0.0: 10.5281/zenodo.24375404). `main` also has the DOI
@@ -46,12 +52,14 @@ runs must be one strain each) are in `~/PanScript_data_processing/RNASEQ_NOTES.m
 - D5: paired-end test (`-profile test_pe`, simulated, known truth, local files); in CI.
 - M4: new pipeline diagram (`docs/images/make_pipeline_diagram.py` → SVG/PNG), larger text.
 - Q15: DOI on `main`.
+- **D6 (2026-12-08):** single-end fragment length: per-sample `fragment_len`/`fragment_sd`
+  metadata columns, values recorded in `metadata_final`, warning when defaults are used.
 
 **Next steps, in order:**
 1. **When the user's showcase data is ready:** help run PanScript on it (likely on their server
    with Singularity/Apptainer and a `-c` site config; see docs/usage.md "Running on a cluster").
    Watch for: missing-loci report, strandedness table, pseudo-alignment rates, run time.
-2. **Release v2.1.0** once the showcase runs work (D2/D4 change results for replicate designs, so
+2. **Release v2.1.0** right after the showcase runs work (D2/D4 change results for replicate designs, so
    the paper should cite a release that includes them). The image doesn't need rebuilding (no
    environment change): bump `manifest.version`, CHANGELOG, merge `dev` → `main`, tag,
    `gh release create`.
