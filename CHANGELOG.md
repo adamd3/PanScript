@@ -2,7 +2,11 @@
 
 All notable changes to PanScript. Versions follow [semantic versioning](https://semver.org/).
 
-## Unreleased (on `dev`)
+## v2.1.0 (2026-12-09)
+
+Developed with test runs on three showcase datasets (*M. tuberculosis*, 479 paired-end samples; *S. pyogenes*, 441
+single-end; *P. aeruginosa*, 413 single-end). Same container image as v2.0.0
+(`adamd3/panscript:2.0.0`): no tool versions changed.
 
 ### Changes to outputs
 
@@ -18,12 +22,10 @@ All notable changes to PanScript. Versions follow [semantic versioning](https://
   (for example 67% forward): it gets the strandedness shared by all the determined samples, with
   a warning. The run stops only if those disagree or none was determined.
   `strandedness_check.tsv` has a new `used_source` column and is sorted by sample.
-
 - Single-end fragment length can be set per sample with optional `fragment_len`/`fragment_sd`
   metadata columns (blank cells use `--fragment_len`/`--fragment_sd`). The values used are
   recorded in `pipeline_info/metadata_final_*.tsv`, and the run warns when single-end samples
   use the defaults (150/20).
-
 - One kallisto index per isolate, shared by its samples and the strandedness check (previously
   built twice per sample).
 - The metadata check stops the run if a `sample_name` is repeated or a `dna_sample_id` has more
