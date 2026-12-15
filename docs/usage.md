@@ -31,7 +31,7 @@ paired-end samples (two from the same isolate) whose true expression is known.
 the run starts (types, allowed values and that input files exist), and misspelt parameter names are
 reported. Add `-resume` to restart a run from where it stopped, reusing finished steps.
 
-To run a specific release, add `-r <version>` (for example `-r v2.1.0`). This is recommended for
+To run a specific release, add `-r <version>` (for example `-r v2.2.0`). This is recommended for
 analyses you'll publish, so the exact pipeline version is recorded.
 
 ## Inputs
@@ -137,6 +137,9 @@ suffixes are visible in `gene_presence_absence.csv` (`gene_presence_absence_roar
   Default = 150.
 - `fragment_sd`: standard deviation of fragment length for kallisto (single-end reads only).
   Default = 20.
+- `single_overhang`: run kallisto with `--single-overhang` for single-end reads, so reads from
+  genes shorter than the fragment length aren't discarded (see "Short genes (single-end data)"
+  below). `false` reproduces v2.1.0 and earlier. Default = `true`.
 - `strandedness_check_reads`: the pipeline checks each library's strandedness by pseudo-aligning this many reads (the first N) in both orientations, and **warns** if the result disagrees with `--strandedness`. Results are in `pipeline_info/strandedness_check.tsv`. A wrong setting can discard most reads: with the test data, the reverse setting pseudo-aligns about 5% of reads versus about 50% with the correct forward setting. 0 skips the check. Default = 200000.
 - `max_missing_loci`: the pipeline checks that every locus Panaroo lists for an isolate is in that isolate's FASTA. Panaroo's status suffixes on locus IDs (`_len`, `_pseudo`, `_stop`) are ignored when matching, because they aren't part of the sequence ID. Missing loci can't be quantified, so their gene groups are `NA` for that sample. They're always listed in `pipeline_info/missing_loci.tsv` (with a per-sample summary in `pipeline_info/fasta_loci_summary.tsv`), and the run **stops** if more than this fraction of an isolate's loci are missing, which usually means the wrong FASTA or a mismatched `dna_sample_id`. Default = 0.5.
 - `group`: group for plots - must be one of the columns in metadata file.
@@ -167,6 +170,23 @@ values used for each sample are recorded in `pipeline_info/metadata_final_*.tsv`
 How much it matters: the fragment length mostly affects short genes (a few hundred bp), whose
 effective length depends most on it. Comparing one gene across samples changes little as long as
 every sample uses the same value. Comparisons between genes (nTPM) are affected more.
+
+### Short genes (single-end data)
+
+By default, kallisto discards a single-end read if its assumed fragment would run past the end
+of the gene. That drops nearly every read from genes shorter than the fragment length, such as
+the small ribosomal proteins (*rpmH*, *rpmJ*), and some reads near the end of every gene. In
+simulations, genes under 150 bp were undercounted about 30-fold. PanScript therefore runs
+kallisto with `--single-overhang` for single-end samples, which keeps these reads
+(`--single_overhang true`, the default since v2.2.0). Set `--single_overhang false` to
+reproduce v2.1.0 and earlier. Paired-end samples are not affected.
+
+One caveat remains. kallisto's effective length for a short gene is still about its length
+minus the fragment length, so nTPM, which divides by the effective length, **overstates** genes
+shorter than about two fragment lengths (in a simulation with 200 bp fragments, about 3-fold
+for genes under 300 bp). `raw_counts` and `norm_counts` aren't affected, because they use the
+effective length only as a ratio between isolates. Treat between-gene comparisons involving
+very short genes with care. See [normalisation.md](normalisation.md).
 
 ### Strandedness
 

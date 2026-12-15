@@ -2,6 +2,22 @@
 
 All notable changes to PanScript. Versions follow [semantic versioning](https://semver.org/).
 
+## v2.2.0 (2026-12-15)
+
+Same container image as v2.1.0 (`adamd3/panscript:2.0.0`): no tool versions changed. Paired-end
+results are identical to v2.1.0; single-end results change (below).
+
+### Changes to outputs
+
+- **Single-end data: short genes no longer undercounted.** kallisto now runs with
+  `--single-overhang` for single-end samples (new parameter `--single_overhang`, default `true`).
+  Previously kallisto discarded reads whose assumed fragment ran past the end of a gene, so genes
+  shorter than the fragment length were undercounted about 30-fold, and every gene lost the reads
+  near its end. In the single-end test data, counts rose about 36-fold for genes of 100–150 bp,
+  2.2-fold at 150–200 bp, and 9% for genes over 1 kb. Effective lengths are unchanged, so nTPM now
+  overstates genes shorter than about two fragment lengths (see `docs/usage.md`).
+  `--single_overhang false` reproduces v2.1.0. Paired-end results are unchanged.
+
 ## v2.1.0 (2026-12-08)
 
 DOI: [10.5281/zenodo.24972259](https://doi.org/10.5281/zenodo.24972259)
