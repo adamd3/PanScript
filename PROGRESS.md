@@ -28,7 +28,7 @@ all 8 jobs). No task is claimed or in progress, and there are no unmerged branch
 https://github.com/adamd3/PanScript/releases/tag/v2.2.0, Zenodo DOI **10.5281/zenodo.25226735**
 (concept DOI 10.5281/zenodo.24375403 unchanged). Same image (`adamd3/panscript:2.0.0`). Contents:
 D8 (`--single-overhang` on by default for single-end samples; single-end outputs change, paired-end
-identical to v2.1.0). The data-processing agent re-quantifies the single-end showcase datasets
+identical to v2.1.0). Verified: `nextflow run adamd3/PanScript -r v2.2.0` with `-profile test,docker` and `test_pe,docker` from GitHub match both baselines and report version 2.2.0. The data-processing agent re-quantifies the single-end showcase datasets
 (*S. pyogenes*, *P. aeruginosa*) with `-r v2.2.0` (note in `~/PanScript_data_processing/PROGRESS.md`);
 not done in this repo. **Wait for the user's report**, including the nTPM-by-length check from
 their simulation (possible follow-up, needs approval: nTPM length for single-end short genes).
