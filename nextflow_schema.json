@@ -101,6 +101,12 @@
                     "description": "Standard deviation of fragment length (single-end reads only). Per-sample fragment_sd values in the metadata take precedence.",
                     "default": 20,
                     "exclusiveMinimum": 0
+                },
+                "single_overhang": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Single-end reads only: run kallisto with --single-overhang, so reads from genes shorter than the fragment length are not discarded.",
+                    "help_text": "Without it, kallisto drops single-end reads whose assumed fragment would run past the end of the gene, so genes shorter than about --fragment_len are strongly undercounted. Set to false to reproduce PanScript v2.1.0 and earlier."
                 }
             }
         },

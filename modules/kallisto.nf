@@ -38,7 +38,11 @@ process KALLISTO_QUANT {
     // fragment length mean/sd are estimated from paired-end data, but must be
     // given for single-end reads
     // (per sample: from the metadata, else --fragment_len/--fragment_sd)
-    def single_arg = meta.paired_end ? '' : "--single -l ${meta.fragment_len} -s ${meta.fragment_sd}"
+    // --single-overhang (default on, --single_overhang false to turn off) keeps
+    // reads whose assumed fragment would run past the end of a gene, so genes
+    // shorter than the fragment length aren't undercounted
+    def overhang   = params.single_overhang.toString() == 'true' ? ' --single-overhang' : ''
+    def single_arg = meta.paired_end ? '' : "--single -l ${meta.fragment_len} -s ${meta.fragment_sd}${overhang}"
     """
     kallisto quant -t $task.cpus -i $index \\
         $strand_arg $single_arg \\
@@ -97,7 +101,8 @@ process CHECK_STRANDEDNESS {
 
     script:
     def name   = meta.sample_id
-    def single = meta.paired_end ? "" : "--single -l ${meta.fragment_len} -s ${meta.fragment_sd}"
+    def overhang = params.single_overhang.toString() == 'true' ? ' --single-overhang' : ''
+    def single   = meta.paired_end ? "" : "--single -l ${meta.fragment_len} -s ${meta.fragment_sd}${overhang}"
     """
     strandedness_check.py subsample --n ${params.strandedness_check_reads} --out sub $reads
     for mode in fr rf; do

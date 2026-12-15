@@ -31,10 +31,18 @@ The reference outputs that later changes are checked against (see `tests/README.
 - 2026-12-08 (D6): `pipeline_info/metadata_final_meta_merged.tsv` re-captured: it now records the
   `fragment_len`/`fragment_sd` used for each single-end sample (150/20, the defaults). No matrix
   changed.
+- 2026-12-15 (D8): kallisto now runs with `--single-overhang` for single-end reads (new default,
+  `--single_overhang true`). Re-captured: `kallisto_quant/` (abundance and run_info for each
+  sample, merged counts), `gene_counts/` (all three matrices) and
+  `pipeline_info/strandedness_check.tsv`. Pseudo-alignment rose from 51.1/50.7/47.4% to
+  59.6/59.1/55.5%. Summed counts by gene length, new/old: 100–150 bp ×36, 150–200 bp ×2.2,
+  200–300 bp ×1.55, 0.5–1 kb ×1.18, > 1 kb ×1.09; 103 genes ≤ 100 bp went from 0 to some counts.
+  Effective lengths (`kallisto_merged_lens`) and UMAP coordinates unchanged; strandedness still
+  forward for all three samples. `--single_overhang false` reproduces the previous baseline.
 
 ## Known properties of this baseline
-- fastp keeps 99.0–99.4% of reads. Pseudo-alignment: 51.1% (ZG205864), 50.7% (ZG301975),
-  47.4% (ZG302367).
+- fastp keeps 99.0–99.4% of reads. Pseudo-alignment: 59.6% (ZG205864), 59.1% (ZG301975),
+  55.5% (ZG302367) (51.1/50.7/47.4% before `--single-overhang`, 2026-12-15).
 - **The size factors can't be trusted as a check on normalisation.** At about 100k reads per
   sample, most core genes have counts of 0–2. Normalisation maths is checked with synthetic data in
   `tests/unit/`.

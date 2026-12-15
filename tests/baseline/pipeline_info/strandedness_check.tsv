@@ -1,4 +1,4 @@
 sample	reads_tested	pseudoaligned_fr	pseudoaligned_rf	fraction_fr	inferred	inferred_strandedness	specified_strandedness	agrees	used_strandedness	used_source
-ZG205864	100000	50852	6137	0.8923	forward	1	auto	n/a (auto)	1	inferred
-ZG301975	100000	50435	2856	0.9464	forward	1	auto	n/a (auto)	1	inferred
-ZG302367	100000	47232	2621	0.9474	forward	1	auto	n/a (auto)	1	inferred
+ZG205864	100000	59279	7879	0.8827	forward	1	auto	n/a (auto)	1	inferred
+ZG301975	100000	58842	3947	0.9371	forward	1	auto	n/a (auto)	1	inferred
+ZG302367	100000	55306	3670	0.9378	forward	1	auto	n/a (auto)	1	inferred
