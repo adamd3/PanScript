@@ -4,6 +4,8 @@ All notable changes to PanScript. Versions follow [semantic versioning](https://
 
 ## v2.2.0 (2026-12-15)
 
+DOI: [10.5281/zenodo.25226735](https://doi.org/10.5281/zenodo.25226735)
+
 Same container image as v2.1.0 (`adamd3/panscript:2.0.0`): no tool versions changed. Paired-end
 results are identical to v2.1.0; single-end results change (below).
 

@@ -25,7 +25,7 @@ Read [CLAUDE.md](CLAUDE.md) first.
 all 8 jobs). No task is claimed or in progress, and there are no unmerged branches.
 
 **v2.2.0 is released (2026-12-15):** tag `v2.2.0` on `main`, GitHub release
-https://github.com/adamd3/PanScript/releases/tag/v2.2.0, Zenodo DOI: VERSION_DOI_PENDING
+https://github.com/adamd3/PanScript/releases/tag/v2.2.0, Zenodo DOI **10.5281/zenodo.25226735**
 (concept DOI 10.5281/zenodo.24375403 unchanged). Same image (`adamd3/panscript:2.0.0`). Contents:
 D8 (`--single-overhang` on by default for single-end samples; single-end outputs change, paired-end
 identical to v2.1.0). The data-processing agent re-quantifies the single-end showcase datasets
