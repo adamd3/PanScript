@@ -2,7 +2,10 @@
 
 All notable changes to PanScript. Versions follow [semantic versioning](https://semver.org/).
 
-## Unreleased (planned v2.2.0)
+## v2.2.0 (2026-12-15)
+
+Same container image as v2.1.0 (`adamd3/panscript:2.0.0`): no tool versions changed. Paired-end
+results are identical to v2.1.0; single-end results change (below).
 
 ### Changes to outputs
 
