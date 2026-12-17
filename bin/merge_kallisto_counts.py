@@ -46,11 +46,16 @@ def parse():
         default = "./"
     )
     parser.add_argument("--outf", help = "File for results")
+    parser.add_argument(
+        "--n_loci_outf", default = None,
+        help = "Optional file for the number of quantified loci per gene group and sample"
+    )
     args = parser.parse_args()
     merge_counts(**vars(args))
 
 
-def merge_counts(gene_presence_absence, metadata_merged, kallisto_dir, outf):
+def merge_counts(gene_presence_absence, metadata_merged, kallisto_dir, outf,
+                 n_loci_outf=None):
     metadata = pd.read_csv(metadata_merged, sep="\t")
     # read only the Gene column and the isolates in the metadata: the table
     # can have thousands of isolates
@@ -59,6 +64,7 @@ def merge_counts(gene_presence_absence, metadata_merged, kallisto_dir, outf):
     csv_data = pd.read_csv(gene_presence_absence, low_memory=False,
                            usecols=["Gene"] + metadata['dna_sample_id'].unique().tolist())
     quant_dfs = []
+    n_loci_dfs = []
     for index, row in metadata.iterrows():
         sample_name = row['sample_name']
         dna_sample_id = row['dna_sample_id']
@@ -72,6 +78,13 @@ def merge_counts(gene_presence_absence, metadata_merged, kallisto_dir, outf):
         ids = set(quant_dat[sample_name])
         cg[sample_name] = cg[sample_name].map(
             lambda c: resolve_cell(c, ids), na_action='ignore')
+        # number of this cell's loci that kallisto quantified (the loci whose
+        # counts are summed below); NA if none were
+        n_loci = cg[sample_name].map(
+            lambda c: sum(l in ids for l in c.split(";")) or None,
+            na_action='ignore')
+        n_loci_dfs.append(
+            pd.Series(n_loci.values, index=cg["Gene"], name=sample_name))
         all_genes = (cg[sample_name].dropna()).tolist()
         split_genes = [g for g in all_genes if ";" in str(g)]
         split_dict = {} 
@@ -94,6 +107,12 @@ def merge_counts(gene_presence_absence, metadata_merged, kallisto_dir, outf):
     quant_dfs = [df.set_index('Gene') for df in quant_dfs]
     quant_merged = pd.concat(quant_dfs, axis=1)
     quant_merged.to_csv(outf, index=True, sep='\t')
+    if n_loci_outf:
+        # same gene groups (rows) and samples (columns) as the merged counts
+        n_loci_df = pd.concat(n_loci_dfs, axis=1).reindex(quant_merged.index)
+        n_loci_df = n_loci_df.astype("Int64")
+        n_loci_df.index.name = "feature_id"
+        n_loci_df.to_csv(n_loci_outf, sep='\t', na_rep='NA')
 
 
 if __name__ == "__main__":

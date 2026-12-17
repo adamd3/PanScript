@@ -15,7 +15,7 @@ process KALLISTO_INDEX {
 
     script:
     """
-    kallisto index -i ${fasta.baseName}.kidx $fasta
+    kallisto index -k ${params.kmer_size} -i ${fasta.baseName}.kidx $fasta
     """
 }
 
@@ -56,7 +56,8 @@ process KALLISTO_QUANT {
 process MERGE_COUNTS_AND_LENS {
     tag "merge_counts_and_lens"
     label 'process_single'
-    publishDir "${params.outdir}/kallisto_quant", mode: params.publish_dir_mode
+    publishDir "${params.outdir}/kallisto_quant", mode: params.publish_dir_mode, pattern: 'kallisto_merged_*'
+    publishDir "${params.outdir}/gene_counts", mode: params.publish_dir_mode, pattern: 'n_loci.tsv'
 
     input:
     path gpa_file
@@ -65,6 +66,7 @@ process MERGE_COUNTS_AND_LENS {
 
     output:
     tuple path('kallisto_merged_counts_*.tsv'), path('kallisto_merged_lens_*.tsv'), emit: kallisto_merged_out
+    path 'n_loci.tsv', emit: n_loci
 
     script:
     def counts_file = "kallisto_merged_counts_${gpa_file.baseName}_${meta_merged.baseName}.tsv"
@@ -73,7 +75,8 @@ process MERGE_COUNTS_AND_LENS {
     merge_kallisto_counts.py \
         --gene_presence_absence=$gpa_file \
         --metadata_merged=$meta_merged \
-        --outf=${counts_file}
+        --outf=${counts_file} \
+        --n_loci_outf=n_loci.tsv
 
     merge_kallisto_lens.py \
         --gene_presence_absence=$gpa_file \
@@ -137,5 +140,38 @@ process RESOLVE_STRANDEDNESS {
     script:
     """
     strandedness_check.py resolve --out strandedness_check.tsv $tables
+    """
+}
+
+
+/*
+ * Optional (--reference_isolate): how much of each sample's expression falls in
+ * gene groups that a nominated reference isolate lacks, i.e. what quantifying
+ * against that single reference would miss (missing genes only; divergence
+ * within shared genes is not measured).
+ */
+process REFERENCE_DIAGNOSTIC {
+    tag "${params.reference_isolate}"
+    label 'process_single'
+    publishDir "${params.outdir}/reference_diagnostic", mode: params.publish_dir_mode
+
+    input:
+    path gpa_file
+    tuple path(merged_counts), path(merged_lens)
+    path meta_merged
+
+    output:
+    path 'reference_diagnostic_samples.tsv', emit: samples
+    path 'reference_diagnostic_groups.tsv', emit: groups
+    stdout emit: message
+
+    script:
+    """
+    reference_diagnostic.py \
+        --gene_presence_absence $gpa_file \
+        --merged_counts $merged_counts \
+        --metadata $meta_merged \
+        --reference '${params.reference_isolate}' \
+        --out_prefix reference_diagnostic
     """
 }

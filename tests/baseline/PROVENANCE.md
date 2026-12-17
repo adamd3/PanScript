@@ -39,6 +39,7 @@ The reference outputs that later changes are checked against (see `tests/README.
   200–300 bp ×1.55, 0.5–1 kb ×1.18, > 1 kb ×1.09; 103 genes ≤ 100 bp went from 0 to some counts.
   Effective lengths (`kallisto_merged_lens`) and UMAP coordinates unchanged; strandedness still
   forward for all three samples. `--single_overhang false` reproduces the previous baseline.
+- 2026-12-17 (v2.3.0): added `gene_counts/n_loci.tsv` and `reference_diagnostic/` (the test profile sets `--reference_isolate Pseudomonas_aeruginosa_PAO1_107_converted`: PAO1 lacks 9.7–18.4% of the samples' reads). New files only: every existing file is unchanged.
 
 ## Known properties of this baseline
 - fastp keeps 99.0–99.4% of reads. Pseudo-alignment: 59.6% (ZG205864), 59.1% (ZG301975),

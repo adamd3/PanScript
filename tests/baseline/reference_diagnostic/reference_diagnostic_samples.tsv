@@ -1,0 +1,4 @@
+sample	dna_sample_id	groups_present	groups_absent_from_reference	groups_absent_expressed_ge10_reads	reads_assigned	reads_in_absent_groups	frac_reads_in_absent_groups
+ZG301975	SRR8737281	6655	956	153	58288.03	9110.98	0.15631
+ZG205864	SRR8737282	7198	1356	245	59159.71	10900.0	0.18425
+ZG302367	SRR8737283	6352	540	87	55014.0	5343.3	0.09713

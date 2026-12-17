@@ -35,6 +35,8 @@ MATRICES = {
     "kallisto_merged_counts": "kallisto_quant/kallisto_merged_counts_*.tsv",
     "kallisto_merged_lens": "kallisto_quant/kallisto_merged_lens_*.tsv",
     "umap_coordinates": "umap_samples/umap_coordinates.tsv",  # deterministic since P9 (fixed seed)
+    "n_loci": "gene_counts/n_loci.tsv",  # since v2.3.0
+    "reference_diagnostic": "reference_diagnostic/reference_diagnostic_samples.tsv",  # test profile only
 }
 
 TRANSFORMS = {
