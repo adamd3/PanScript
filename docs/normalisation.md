@@ -38,7 +38,9 @@ For gene group *g* in sample *s* (from isolate *i(s)*):
 When a gene group maps to several loci in an isolate, their counts and effective lengths are both
 **summed** over the loci that kallisto quantified. *L<sub>gs</sub>* is then the total length of the
 gene in that isolate, and the rate *c/L* is the pooled rate over its loci. If none of the loci were
-quantified (all missing from the isolate FASTA), the value is NA, not 0.
+quantified (all missing from the isolate FASTA), the value is NA, not 0. The number of loci
+behind each value is reported in `gene_counts/n_loci.tsv`. Because the rate is pooled, a gene with
+two full-length copies gets the per-copy rate, so the matrices are already adjusted for copy number.
 
 **Matching locus IDs.** In `gene_presence_absence.csv`, Panaroo appends status suffixes to some
 locus IDs: `_len` (length differs from the rest of the group), `_pseudo` (invalid gene) and `_stop`

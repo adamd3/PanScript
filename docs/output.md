@@ -3,7 +3,8 @@
 Everything is written to `--outdir` (default `./results`). By default files are copies
 (`--publish_dir_mode copy`), so Nextflow's `work/` directory can be deleted after the run.
 
-- [gene_counts/](#gene_counts): the expression matrices
+- [gene_counts/](#gene_counts): the expression matrices, and loci per gene
+- [reference_diagnostic/](#reference_diagnostic): optional, what a single reference genome would miss
 - [multiqc/](#multiqc): one QC report for the whole run
 - [kallisto_quant/](#kallisto_quant): per-sample quantification and merged matrices
 - [fastp/](#fastp): read trimming and QC
@@ -28,6 +29,31 @@ distort it. In practice nTPM is very close to TPM: within a sample it's proporti
 TPM, and per-sample totals are approximately rather than exactly 10<sup>6</sup>.
 
 See [normalisation.md](normalisation.md) for the formulas and the reasoning.
+
+`n_loci.tsv` (since v2.3.0) has the same rows and columns as the matrices and gives the
+**number of loci** whose counts make up each value: usually 1, 2 or more where Panaroo lists
+several loci for a gene group in that isolate (a split gene, or extra copies), and `NA` where the
+value is `NA`. Use it to tell copy-number differences from expression differences. The merged
+values for a gene with several loci are a rate **per copy**: counts and effective lengths are both
+summed over the loci, so `raw_counts`, `norm_counts` and nTPM already divide out the extra copies.
+Don't adjust them for copy number a second time.
+
+## reference_diagnostic
+
+Only with `--reference_isolate <isolate>`, an isolate column of the Panaroo gene presence/absence
+file (for example a standard reference genome added to the Panaroo run). It answers "how much would
+a single-reference analysis miss in my collection?":
+
+| File | What it is |
+|---|---|
+| `reference_diagnostic_samples.tsv` | One row per sample: gene groups present, how many of them the reference lacks (and how many of those have ≥ 10 reads), reads assigned, and the number and fraction of reads in groups the reference lacks (`frac_reads_in_absent_groups`). |
+| `reference_diagnostic_groups.tsv` | One row per gene group that the reference lacks and at least one sample has, with the samples and isolates carrying it, its total reads, its median share of a sample's reads and its Panaroo annotation, most reads first. |
+
+A one-line summary is also printed in the run log. Reads are kallisto counts merged per gene group,
+before length scaling or normalisation. Only **missing** genes are counted. Reads from genes the
+reference has but in a diverged form are also lost against a reference, so the fraction is a lower
+bound. A collection where it's small (a few %) is clonal enough that a single reference may do; one
+where it's large gains most from isolate-specific quantification.
 
 ## multiqc
 

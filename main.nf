@@ -17,7 +17,7 @@
 */
 include {CHECK_META_FILE; CHECK_FASTA_LOCI} from './modules/metadata'
 include {FASTP} from './modules/trim_reads'
-include {KALLISTO_INDEX; KALLISTO_QUANT; MERGE_COUNTS_AND_LENS; CHECK_STRANDEDNESS; RESOLVE_STRANDEDNESS} from './modules/kallisto'
+include {KALLISTO_INDEX; KALLISTO_QUANT; MERGE_COUNTS_AND_LENS; CHECK_STRANDEDNESS; RESOLVE_STRANDEDNESS; REFERENCE_DIAGNOSTIC} from './modules/kallisto'
 include {DESEQ_NORMALISE_COUNTS} from './modules/normalisation'
 include {UMAP_SAMPLES} from './modules/plots'
 include {SOFTWARE_VERSIONS} from './modules/versions'
@@ -153,6 +153,10 @@ def validateParams() {
     def unknown = params.keySet().findAll { k -> !(k in variants) }
     if (unknown) {
         log.warn "Unrecognised parameter(s), ignored: ${unknown.collect { "--${it}" }.join(', ')} (see --help)"
+    }
+    def k = coerceParam(params.kmer_size, 'integer')
+    if (k != null && k % 2 == 0) {
+        errors << "--kmer_size (${params.kmer_size}): must be odd"
     }
     // checks across parameters
     if (params.strandedness.toString() == 'auto' && coerceParam(params.strandedness_check_reads, 'integer') == 0) {
@@ -301,6 +305,20 @@ workflow MAIN {
         ch_metadata
     )
     ch_kallisto_merged_out = MERGE_COUNTS_AND_LENS.out.kallisto_merged_out
+
+    /*
+     *  Optional: expression in gene groups a single reference genome lacks
+     */
+    if (params.reference_isolate) {
+        REFERENCE_DIAGNOSTIC (
+            ch_gpa_file,
+            ch_kallisto_merged_out,
+            ch_metadata
+        )
+        REFERENCE_DIAGNOSTIC.out.message
+            .filter { it.trim() }
+            .subscribe { log.info it.trim() }
+    }
 
 
     /*

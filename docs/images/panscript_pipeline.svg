@@ -89,7 +89,8 @@
 <path d="M534,1085 H558" fill="none" stroke="#3d405b" stroke-width="2" stroke-linecap="round"/>
 <circle cx="570" cy="1165" r="11" fill="#fff" stroke="#3d405b" stroke-width="4"/>
 <text x="604" y="1163.0" font-family="Helvetica, Arial, sans-serif" font-size="16.900000000000002" font-weight="bold" fill="#222" text-anchor="start">Reports</text>
-<text x="604" y="1184.25" font-family="Helvetica, Arial, sans-serif" font-size="16.25" font-weight="normal" fill="#555" text-anchor="start">sample UMAP · MultiQC · software versions</text>
+<text x="604" y="1184.25" font-family="Helvetica, Arial, sans-serif" font-size="16.25" font-weight="normal" fill="#555" text-anchor="start">sample UMAP · MultiQC · software versions;</text>
+<text x="604" y="1205.5" font-family="Helvetica, Arial, sans-serif" font-size="16.25" font-weight="normal" fill="#555" text-anchor="start">optional: reads a single reference would miss</text>
 <circle cx="570" cy="1300" r="13" fill="#fff" stroke="#8a8f98" stroke-width="3" stroke-dasharray="4 4"/>
 <text x="604" y="1290.0" font-family="Helvetica, Arial, sans-serif" font-size="16.900000000000002" font-weight="bold" fill="#555" text-anchor="start">Downstream analysis</text>
 <text x="604" y="1311.25" font-family="Helvetica, Arial, sans-serif" font-size="16.25" font-weight="normal" fill="#8a8f98" text-anchor="start">differential expression, core and accessory</text>

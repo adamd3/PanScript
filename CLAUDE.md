@@ -22,7 +22,10 @@ image: `adamd3/panscript` (lowercase, as Docker requires). Target: publication i
 3. `KALLISTO_INDEX` (one index per isolate, from its `fasta`, shared by its samples and the
    strandedness check), then `KALLISTO_QUANT` quantifies each sample
 4. `MERGE_COUNTS_AND_LENS`: maps kallisto targets to Panaroo gene groups, giving merged
-   `est_counts` and `eff_length` matrices (`bin/merge_kallisto_{counts,lens}.py`)
+   `est_counts` and `eff_length` matrices (`bin/merge_kallisto_{counts,lens}.py`), plus
+   `gene_counts/n_loci.tsv` (loci behind each value). Optional `REFERENCE_DIAGNOSTIC`
+   (`--reference_isolate`): expression in gene groups a nominated reference lacks
+   (`bin/reference_diagnostic.py`)
 5. `DESEQ_NORMALISE_COUNTS`: length-scaling, size factors, nTPM
    (`bin/DESeq2_normalise_counts.R`)
 6. `UMAP_SAMPLES`: UMAP of samples coloured by `--group`, fixed `--seed` (`bin/umap_samples.py`)

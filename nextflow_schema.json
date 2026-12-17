@@ -107,6 +107,14 @@
                     "default": true,
                     "description": "Single-end reads only: run kallisto with --single-overhang, so reads from genes shorter than the fragment length are not discarded.",
                     "help_text": "Without it, kallisto drops single-end reads whose assumed fragment would run past the end of the gene, so genes shorter than about --fragment_len are strongly undercounted. Set to false to reproduce PanScript v2.1.0 and earlier."
+                },
+                "kmer_size": {
+                    "type": "integer",
+                    "default": 31,
+                    "minimum": 3,
+                    "maximum": 31,
+                    "description": "k-mer length of the kallisto index (odd, 3-31).",
+                    "help_text": "31 (kallisto's default) suits most data. For short reads (under about 60 bp), 21 recovers reads that a single sequencing error would otherwise remove from the pseudo-alignment."
                 }
             }
         },
@@ -131,6 +139,11 @@
                     "type": "boolean",
                     "default": false,
                     "description": "Don't make the MultiQC report (one HTML report of read QC, pseudo-alignment rates and input checks across all samples)."
+                },
+                "reference_isolate": {
+                    "type": "string",
+                    "description": "Optional: a Panaroo isolate (a column of the gene presence/absence file) to use as a single reference. Reports how much of each sample's expression falls in gene groups it lacks.",
+                    "help_text": "Results in reference_diagnostic/. Add the reference genome to the Panaroo run if it isn't one of your isolates. Missing genes only, so a lower bound on what a single-reference analysis loses."
                 }
             }
         },
