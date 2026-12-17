@@ -24,7 +24,7 @@ Read [CLAUDE.md](CLAUDE.md) first.
 **To resume:** read CLAUDE.md, then this section. Work is on `dev` (clean, pushed, CI green on
 all 8 jobs). No task is claimed or in progress, and there are no unmerged branches.
 
-**2026-12-17: v2.3.0 features on `dev`, not released yet** (Q19: `--kmer_size`, `n_loci.tsv`, `--reference_isolate`). The user wants everything in one update: further features proposed to the user, then release v2.3.0.
+**2026-12-17: v2.3.0 features on `dev`, not released yet.** Q19: `--kmer_size`, `n_loci.tsv`, `--reference_isolate`. Then, approved by the user the same day: `gene_info.tsv`, `size_factors.tsv` (warning if fewer than 500 core genes used), a `--min_pseudoaligned` warning (default 30%), and `docs/differential_expression.md`, which closes R7. All additive; existing outputs unchanged. Next: release v2.3.0 (one release for all of it, as the user asked).
 
 **v2.2.0 is released (2026-12-15):** tag `v2.2.0` on `main`, GitHub release
 https://github.com/adamd3/PanScript/releases/tag/v2.2.0, Zenodo DOI **10.5281/zenodo.25226735**
@@ -238,7 +238,7 @@ data on a branch get tested, and runs need no network.
   samples. 3 unit tests (`tests/unit/test_check_metadata.py`); test metadata output unchanged.
 - **R6. Log2 outputs.** `norm_counts.tsv` and `rpkm_counts.tsv` are log2(x+1)-transformed
   (`-t TRUE` is hard-coded), but the file names and README don't say so (P6).
-- **R7. Downstream differential expression.** Length scaling gives non-integer `raw_counts`. If
+- **R7. [Done 2026-12-17: `docs/differential_expression.md`, rounded `raw_counts` + PanScript size factors, and the normalisation-factor alternative] Downstream differential expression.** Length scaling gives non-integer `raw_counts`. If
   users take them into DESeq2 for differential expression, document the recommended route:
   rounded `raw_counts`, or raw `est_counts` plus a per-gene, per-sample length offset (as tximport
   does). Unanswered; lower priority, but reviewers may ask.

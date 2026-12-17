@@ -200,8 +200,12 @@ def run_scripts(genes):
         run([sys.executable, str(BIN / script), "--gene_presence_absence=gpa.csv",
              "--metadata_merged=meta.tsv", f"--outf={out}"])
     (tmp / "out").mkdir()
-    run(["Rscript", str(BIN / "DESeq2_normalise_counts.R"), "-c", "counts.tsv",
-         "-l", "lens.tsv", "-m", "meta.tsv", "-o", "out"])
+    r = subprocess.run(["Rscript", str(BIN / "DESeq2_normalise_counts.R"), "-c", "counts.tsv",
+                        "-l", "lens.tsv", "-m", "meta.tsv", "-o", "out"],
+                       cwd=tmp, env=env, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError(f"DESeq2_normalise_counts.R failed:\n{r.stdout}\n{r.stderr}")
+    (tmp / "r_stdout.txt").write_text(r.stdout)
     return tmp
 
 
@@ -211,6 +215,7 @@ class NormalisationTest(unittest.TestCase):
         cls.genes = build_dataset()
         cls.tmp = run_scripts(cls.genes)
         cls.expected = ref_outputs(cls.genes)
+        cls.r_stdout = (cls.tmp / "r_stdout.txt").read_text()
 
     @classmethod
     def tearDownClass(cls):
@@ -228,6 +233,34 @@ class NormalisationTest(unittest.TestCase):
 
     def test_merged_lengths(self):
         self.assertFrameClose(read_matrix(self.tmp / "lens.tsv"), self.expected["lens"])
+
+    def test_size_factors_file(self):
+        sf = pd.read_csv(self.tmp / "out" / "size_factors.tsv", sep="\t", index_col=0)
+        np.testing.assert_allclose(sf.loc[SAMPLES, "size_factor"].to_numpy(),
+                                   self.expected["sf"][SAMPLES].to_numpy(), rtol=1e-9)
+        self.assertEqual(sf.loc["sA", "dna_sample_id"], "dA")
+        core = self.expected["raw"].dropna()
+        self.assertTrue((sf["n_core_genes"] == len(core)).all())
+        used = int((np.round(core.to_numpy()) > 0).all(axis=1).sum())
+        self.assertTrue((sf["n_core_genes_used"] == used).all())
+
+    def test_gene_info_file(self):
+        gi = pd.read_csv(self.tmp / "out" / "gene_info.tsv", sep="\t", index_col=0)
+        raw = self.expected["raw"]
+        self.assertEqual(set(gi.index), set(raw.index))
+        exp_core = raw.notna().all(axis=1)
+        self.assertTrue((gi["core"] == exp_core.loc[gi.index]).all())
+        self.assertEqual(gi.loc["acc1", "n_isolates"], 2)
+        self.assertEqual(gi.loc["acc2", "n_samples"], 1)
+        self.assertEqual(gi.loc["split2", "n_isolates"], 2)    # NA in A: none quantified
+        # median_eff_length is the length raw_counts are scaled to
+        lens = self.expected["lens"]
+        med = lens.T.groupby(lambda s: DNA[s]).median().T.median(axis=1, skipna=True)
+        np.testing.assert_allclose(gi.loc[med.index, "median_eff_length"], med.round(2), rtol=1e-9)
+
+    def test_size_factor_warning_for_few_core_genes(self):
+        # the synthetic data have only a handful of core genes (< 500)
+        self.assertIn("Size factors rest on only", self.r_stdout)
 
     def test_split_gene_summed(self):
         counts = read_matrix(self.tmp / "counts.tsv")

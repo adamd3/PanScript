@@ -30,7 +30,14 @@ TPM, and per-sample totals are approximately rather than exactly 10<sup>6</sup>.
 
 See [normalisation.md](normalisation.md) for the formulas and the reasoning.
 
-`n_loci.tsv` (since v2.3.0) has the same rows and columns as the matrices and gives the
+Also in `gene_counts/` (since v2.3.0):
+
+| File | What it is |
+|---|---|
+| `gene_info.tsv` | One row per gene group: Panaroo gene name and annotation, number of isolates and samples carrying it, `core` (present in every sample, so used for the size factors) and `median_eff_length` (the length `raw_counts` are scaled to). |
+| `size_factors.tsv` | Each sample's core-genome size factor, the number of core genes, and how many of them the size factors actually rest on (`n_core_genes_used`: core genes with reads in every sample). The run warns if that is below 500. Use these size factors for differential expression ([differential_expression.md](differential_expression.md)). |
+
+`n_loci.tsv` has the same rows and columns as the matrices and gives the
 **number of loci** whose counts make up each value: usually 1, 2 or more where Panaroo lists
 several loci for a gene group in that isolate (a split gene, or extra copies), and `NA` where the
 value is `NA`. Use it to tell copy-number differences from expression differences. The merged

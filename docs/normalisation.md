@@ -87,6 +87,9 @@ Two consequences of "no NA in any sample":
   sample (their geometric mean is 0). So the size factors come from core genes expressed in
   every sample.
 
+The size factors, the number of core genes and the number actually used are written to
+`gene_counts/size_factors.tsv` (since v2.3.0). The run warns if fewer than 500 core genes are used.
+
 The reasoning: median-of-ratios needs the same genes in every sample. The core genome usually has
 thousands of genes, which is plenty for a robust estimate. And median-of-ratios isn't thrown off
 by a few highly expressed or strongly changing genes.

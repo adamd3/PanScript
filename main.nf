@@ -286,6 +286,24 @@ workflow MAIN {
     ch_kallisto_out_dirs = KALLISTO_QUANT.out.kallisto_out_dirs
     ch_multiqc_files = ch_multiqc_files.mix(KALLISTO_QUANT.out.log)
 
+    // one warning listing samples with a low pseudo-alignment rate (often the
+    // wrong FASTA, wrong strandedness or contamination)
+    def min_pct = params.min_pseudoaligned as BigDecimal
+    ch_kallisto_out_dirs
+        .map { d ->
+            def info = new groovy.json.JsonSlurper().parseText(d.resolve('run_info.json').text)
+            [ d.name.replaceFirst(/^kallisto_/, ''), info.p_pseudoaligned as BigDecimal ]
+        }
+        .filter { name, pct -> pct < min_pct }
+        .toSortedList { a, b -> a[1] <=> b[1] }
+        .subscribe { low ->
+            if (low) {
+                log.warn "${low.size()} sample(s) pseudo-aligned less than ${min_pct}% of reads " +
+                    "(${low.collect { "${it[0]} ${it[1]}%" }.join(', ')}). Check their FASTA, " +
+                    "strandedness and possible contamination (kallisto_quant/*/run_info.json, MultiQC)."
+            }
+        }
+
     /*
      *  QC report across all samples
      */
@@ -326,8 +344,12 @@ workflow MAIN {
      */
     DESEQ_NORMALISE_COUNTS (
         ch_kallisto_merged_out,
-        ch_metadata
+        ch_metadata,
+        ch_gpa_file
     )
+    DESEQ_NORMALISE_COUNTS.out.message
+        .filter { it.trim() }
+        .subscribe { log.warn it.trim() }
     ch_norm_counts = DESEQ_NORMALISE_COUNTS.out.norm_counts
     ch_scaled_counts = DESEQ_NORMALISE_COUNTS.out.scaled_counts
 
