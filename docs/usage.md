@@ -148,6 +148,9 @@ suffixes are visible in `gene_presence_absence.csv` (`gene_presence_absence_roar
 - `reference_isolate`: optional. An isolate column of the Panaroo file (for example a standard
   reference genome added to the Panaroo run). Reports how much of each sample's expression falls
   in gene groups that reference lacks, in `reference_diagnostic/` (see [output.md](output.md)).
+- `min_pseudoaligned`: the run prints one warning listing the samples whose kallisto
+  pseudo-alignment rate is below this percentage (often the wrong FASTA, wrong strandedness or
+  contamination). Warning only; the samples are kept. Default = 30.
 - `strandedness_check_reads`: the pipeline checks each library's strandedness by pseudo-aligning this many reads (the first N) in both orientations, and **warns** if the result disagrees with `--strandedness`. Results are in `pipeline_info/strandedness_check.tsv`. A wrong setting can discard most reads: with the test data, the reverse setting pseudo-aligns about 5% of reads versus about 50% with the correct forward setting. 0 skips the check. Default = 200000.
 - `max_missing_loci`: the pipeline checks that every locus Panaroo lists for an isolate is in that isolate's FASTA. Panaroo's status suffixes on locus IDs (`_len`, `_pseudo`, `_stop`) are ignored when matching, because they aren't part of the sequence ID. Missing loci can't be quantified, so their gene groups are `NA` for that sample. They're always listed in `pipeline_info/missing_loci.tsv` (with a per-sample summary in `pipeline_info/fasta_loci_summary.tsv`), and the run **stops** if more than this fraction of an isolate's loci are missing, which usually means the wrong FASTA or a mismatched `dna_sample_id`. Default = 0.5.
 - `group`: group for plots - must be one of the columns in metadata file.

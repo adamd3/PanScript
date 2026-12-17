@@ -144,6 +144,14 @@
                     "type": "string",
                     "description": "Optional: a Panaroo isolate (a column of the gene presence/absence file) to use as a single reference. Reports how much of each sample's expression falls in gene groups it lacks.",
                     "help_text": "Results in reference_diagnostic/. Add the reference genome to the Panaroo run if it isn't one of your isolates. Missing genes only, so a lower bound on what a single-reference analysis loses."
+                },
+                "min_pseudoaligned": {
+                    "type": "number",
+                    "default": 30,
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "Warn about samples whose kallisto pseudo-alignment rate (%) is below this.",
+                    "help_text": "A low rate often means the wrong FASTA for the sample, the wrong strandedness or contamination. Only a warning: the samples are kept."
                 }
             }
         },

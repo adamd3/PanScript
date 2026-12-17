@@ -14,6 +14,15 @@ kallisto: `bin/merge_kallisto_counts.py ... --n_loci_outf n_loci.tsv` and
 - `--reference_isolate`: reports, per sample, how many gene groups a nominated reference isolate
   lacks and what fraction of reads fall in them (`reference_diagnostic/`), i.e. how much a
   single-reference analysis would miss.
+- `gene_counts/gene_info.tsv`: per gene group, the Panaroo gene name and annotation, number of
+  isolates and samples carrying it, whether it is core (used for the size factors), and the
+  median effective length that `raw_counts` are scaled to.
+- `gene_counts/size_factors.tsv`: each sample's core-genome size factor, with the number of core
+  genes and how many the estimate uses. The run warns if fewer than 500 are used.
+- A warning listing samples whose pseudo-alignment rate is below `--min_pseudoaligned` (default
+  30%).
+- New guide, `docs/differential_expression.md`: DESeq2 with PanScript's size factors, and
+  handling genes absent from some isolates.
 - `--kmer_size` (default 31): k-mer length of the kallisto index; 21 recovers reads lost to
   sequencing errors with short reads (under about 60 bp).
 

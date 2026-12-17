@@ -52,6 +52,7 @@ The pipeline requires the output from a pan-genome analysis with [`Panaroo`](htt
   `--help` lists every parameter.
 - [Output](docs/output.md): what each output file contains.
 - [Normalisation](docs/normalisation.md): how the expression matrices are calculated, and why.
+- [Differential expression](docs/differential_expression.md): using the output with DESeq2.
 
 ## Main outputs
 
