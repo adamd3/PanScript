@@ -2,6 +2,27 @@
 
 All notable changes to PanScript. Versions follow [semantic versioning](https://semver.org/).
 
+## v2.3.1 (2026-12-18)
+
+Same container image (`adamd3/panscript:2.0.0`). Changes `ntpm.tsv` only.
+
+### Changes to outputs
+
+- **nTPM now divides by the gene length, not kallisto's effective length.** Affects `ntpm.tsv`
+  only: `raw_counts.tsv`, `norm_counts.tsv` and every other matrix are unchanged.
+  - Why: bacterial RNA-seq fragments tile the genome across gene boundaries (measured in the
+    paired-end *M. tuberculosis* showcase data), so counts are proportional to gene length.
+    kallisto's effective length (about length − fragment length) assumes fragments sit inside
+    transcripts.
+  - Size of the effect: in a simulation with known truth, the old nTPM overstated genes under
+    150 bp about 7-fold (single-end) and 5-fold (paired-end), and understated genes over 1 kb
+    1.3–1.6-fold. The gene-length divisor was within 0.2 log2 of the truth in every length bin.
+  - Existing runs can be corrected without re-running kallisto. Run
+    `bin/merge_kallisto_lens.py --field length` to make the new merged gene-length table, then
+    `bin/DESeq2_normalise_counts.R ... -L <that table>`.
+- New file `kallisto_quant/kallisto_merged_gene_lengths_*.tsv`: gene lengths per gene group and
+  sample, the nTPM divisor.
+
 ## v2.3.0 (2026-12-18)
 
 DOI: [10.5281/zenodo.25365791](https://doi.org/10.5281/zenodo.25365791)

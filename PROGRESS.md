@@ -24,9 +24,11 @@ Read [CLAUDE.md](CLAUDE.md) first.
 **To resume:** read CLAUDE.md, then this section. Work is on `dev` (clean, pushed, CI green on
 all 8 jobs). No task is claimed or in progress, and there are no unmerged branches.
 
+**v2.3.1 is released (2026-12-18):** tag `v2.3.1`, GitHub release https://github.com/adamd3/PanScript/releases/tag/v2.3.1, Zenodo DOI: VERSION_DOI_PENDING. nTPM now divides by the gene length (Q19 item 1); `ntpm.tsv` is the only output that changes. The data-processing agent regenerates nTPM from its existing runs (no kallisto, no genetics rerun).
+
 **v2.3.0 is released (2026-12-18):** tag `v2.3.0` on `main`, GitHub release
 https://github.com/adamd3/PanScript/releases/tag/v2.3.0, Zenodo DOI **10.5281/zenodo.25365791**. Same image
-(`adamd3/panscript:2.0.0`). Contents:
+(`adamd3/panscript:2.0.0`). Verified 2026-12-18: `nextflow run adamd3/PanScript -r v2.3.0` with `test,docker` and `test_pe,docker` from GitHub match both baselines, new files included. Contents:
 - Q19 items: `--kmer_size`, `gene_counts/n_loci.tsv`, `--reference_isolate` → `reference_diagnostic/`.
 - `gene_info.tsv` and `size_factors.tsv` (warns if fewer than 500 core genes are used).
 - A `--min_pseudoaligned` warning (default 30%).
@@ -37,7 +39,13 @@ The data-processing agent can make the new files from its v2.2.0 runs (commands 
 `~/PanScript_data_processing/docs/notes_for_panscript_pipeline.md`, end section).
 
 Still open:
-- Q19 item 1 (nTPM divisor for short genes): waiting for the data-processing boundary test.
+- Q19 item 1 (nTPM divisor): **DONE 2026-12-18, user approved, release v2.3.1.**
+  - Data-processing calibration: a genome-placement simulation with known truth (2 isolates each of spyo SE, paer SE, mtb PE), kallisto run as PanScript runs it.
+  - Median log2 error for genes under 150 bp: eff_length +2.3 to +2.95; L−R+1 +0.5 to +2.3; L+F−1 −0.7 to −1.0; **plain gene length L within ±0.2 in every bin**.
+  - Claude's earlier claim that paired-end nTPM was already near right was wrong: it was off about 5×.
+  - nTPM now = count / gene length (kallisto target `length`, summed over split loci) / size factor × K. New `--field length` option in `merge_kallisto_lens.py`, new `kallisto_merged_gene_lengths_*.tsv`, new `-L` input to the R script.
+  - `raw_counts`/`norm_counts` byte-identical, so the data-processing agent needs no genetics rerun, only an nTPM regeneration.
+  - Baselines: `ntpm.tsv` re-captured in both.
 - Reference diagnostic tier 2: after publication.
 - H3 remainder, H8, CITATION.cff co-authors.
 

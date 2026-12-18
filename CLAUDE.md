@@ -79,6 +79,11 @@ User-run helper scripts (not part of the workflow) live in `scripts/`:
   median-of-ratios) are estimated only on genes with no NAs, which are the core genes
   present in every sample. They're then applied to all non-NA values in each sample. This assumes
   the core genome (usually thousands of genes) is big enough to estimate library size accurately.
+- **nTPM divides by the gene length, not kallisto's effective length** (since v2.3.1, agreed with
+  the user 2026-12-18). Bacterial fragments tile the genome across gene boundaries, so counts
+  scale with gene length. A known-truth simulation showed the effective length overstates genes
+  under 150 bp 5–7-fold. `raw_counts` keeps the effective-length ratio between isolates, which
+  is deliberate.
 - **NA means absent, not zero.** A gene missing from an isolate's genome is NA, not a zero count.
 - **Split genes.** When a Panaroo cell holds several `;`-separated loci (a gene split into 2+
   genes in some isolates but not others), their counts and effective lengths are both **summed**
@@ -98,8 +103,8 @@ file in sync with any change to normalisation code.
 - `norm_counts.tsv`: `raw_counts` divided by DESeq2 size factors from core genes. Adjusted for
   ortholog length variation and library size. Comparable across samples within a gene, but not
   between different genes.
-- `ntpm.tsv` (nTPM; replaced `rpkm_counts.tsv`): (count / the isolate's own effective length) /
-  size factor, times one global constant to put it on a TPM-like scale. Comparable both between
+- `ntpm.tsv` (nTPM; replaced `rpkm_counts.tsv`): (count / the isolate's own **gene length**, not
+  kallisto's effective length, since v2.3.1; see docs/normalisation.md step 5) / size factor, times one global constant to put it on a TPM-like scale. Comparable both between
   genes and across samples.
 - All matrices are **linear** (no log transform).
 - **UMAP log-transforms its input itself** (log2(x+1) in `bin/umap_samples.py`). Don't feed it already

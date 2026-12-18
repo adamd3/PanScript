@@ -65,12 +65,13 @@ process MERGE_COUNTS_AND_LENS {
     path meta_merged
 
     output:
-    tuple path('kallisto_merged_counts_*.tsv'), path('kallisto_merged_lens_*.tsv'), emit: kallisto_merged_out
+    tuple path('kallisto_merged_counts_*.tsv'), path('kallisto_merged_lens_*.tsv'), path('kallisto_merged_gene_lengths_*.tsv'), emit: kallisto_merged_out
     path 'n_loci.tsv', emit: n_loci
 
     script:
     def counts_file = "kallisto_merged_counts_${gpa_file.baseName}_${meta_merged.baseName}.tsv"
     def lens_file = "kallisto_merged_lens_${gpa_file.baseName}_${meta_merged.baseName}.tsv"
+    def gene_lens_file = "kallisto_merged_gene_lengths_${gpa_file.baseName}_${meta_merged.baseName}.tsv"
     """
     merge_kallisto_counts.py \
         --gene_presence_absence=$gpa_file \
@@ -82,6 +83,12 @@ process MERGE_COUNTS_AND_LENS {
         --gene_presence_absence=$gpa_file \
         --metadata_merged=$meta_merged \
         --outf=${lens_file}
+
+    merge_kallisto_lens.py \
+        --gene_presence_absence=$gpa_file \
+        --metadata_merged=$meta_merged \
+        --field=length \
+        --outf=${gene_lens_file}
     """
 }
 
@@ -157,7 +164,7 @@ process REFERENCE_DIAGNOSTIC {
 
     input:
     path gpa_file
-    tuple path(merged_counts), path(merged_lens)
+    tuple path(merged_counts), path(merged_lens), path(merged_gene_lengths)
     path meta_merged
 
     output:

@@ -27,6 +27,8 @@ For gene group *g* in sample *s* (from isolate *i(s)*):
 
 - *c<sub>gs</sub>*: kallisto `est_counts` for that isolate's locus or loci in group *g*
 - *L<sub>gs</sub>*: kallisto `eff_length` for that locus or loci
+- *G<sub>gs</sub>*: the gene length (kallisto's target `length`) of that locus or loci, summed
+  like *L<sub>gs</sub>*; used only for nTPM
 - *M<sub>g</sub>* = median length of group *g* **over isolates** (ignoring NA): first each
   isolate's length *L<sub>gi</sub>* = median of *L<sub>gs</sub>* over that isolate's samples, then
   the median of *L<sub>gi</sub>* over isolates
@@ -106,8 +108,31 @@ genes get more reads. This is the recommended matrix for between-sample analyses
 (clustering, ordination, plotting one gene across isolates).
 
 ### 5. Between-gene comparable expression → `ntpm.tsv` (nTPM)
-*x<sub>gs</sub>* = *c<sub>gs</sub>* / *L<sub>gs</sub>* / *sf<sub>s</sub>* (the same as
-*n<sub>gs</sub>* / *M<sub>g</sub>*, because the median length cancels)
+*x<sub>gs</sub>* = *c<sub>gs</sub>* / *G<sub>gs</sub>* / *sf<sub>s</sub>*
+
+**The divisor is the gene length, not kallisto's effective length** (since v2.3.1). kallisto's
+effective length, about length − fragment length + 1, assumes a fragment must fit inside its
+transcript, as in eukaryotic RNA-seq. Bacterial RNA-seq breaks that assumption:
+- Transcription is polycistronic, so fragments tile the genome regardless of gene boundaries.
+  Measured in the paired-end *M. tuberculosis* showcase data (BWA against each isolate's own
+  assembly), the share of fragments contained in a gene matches the no-boundary prediction at
+  every gene length.
+- A read that overhangs a gene end into intergenic sequence still pseudo-aligns, because its extra
+  k-mers aren't in the index.
+
+Losses at one gene end and gains at the other nearly cancel, so counts are proportional to the gene
+length. In a simulation with known truth (reads laid uniformly along real genomes, kallisto run as
+PanScript runs it, two isolates each of *S. pyogenes* and *P. aeruginosa* single-end and
+*M. tuberculosis* paired-end):
+- Dividing by the effective length overstated genes under 150 bp about 7-fold (single-end) and
+  5-fold (paired-end), and understated genes over 1 kb 1.3–1.6-fold.
+- Dividing by the gene length was within 0.2 log2 of the truth in every length bin.
+- Two alternatives, length − read length + 1 and length + fragment length − 1, were worse, in
+  opposite directions.
+
+v2.3.0 and earlier divided by the effective length. `raw_counts` and `norm_counts` still use the
+effective length, but only as a ratio between isolates of the same gene (step 2), where the choice
+makes almost no difference.
 
 nTPM<sub>gs</sub> = *K* · *x<sub>gs</sub>*, with *K* = 10<sup>6</sup> / mean<sub>s</sub>( Σ<sub>g</sub> *x<sub>gs</sub>* )
 
@@ -125,23 +150,19 @@ comparison unchanged.)
 
 **What nTPM can be compared across:**
 - *Between genes within a sample*: yes. Within a sample, the value is proportional to reads per
-  unit of the isolate's own transcript length, exactly as TPM is.
+  unit of the isolate's own gene length.
 - *Across samples*: yes. Library size is handled by the core-genome size factors, so it doesn't
   depend on gene content.
 - *Difference from strict TPM*: per-sample totals are **approximately**, not exactly,
-  10<sup>6</sup>. In the test data, totals were 0.94–1.06 × 10<sup>6</sup>. Within each sample,
-  nTPM ÷ kallisto's own TPM was constant (0.94–1.07) across all non-split genes.
+  10<sup>6</sup>. Also, kallisto's own TPM divides by the effective length, so it overstates short
+  genes in bacterial data, while nTPM doesn't (above).
 
 **Caveats** (the same as for any TPM, plus one specific to pangenomes): reads that map to several
-similar genes (paralogs); how accurately effective lengths are estimated (kallisto subtracts about
-one fragment length per locus, so for split genes the summed effective length is slightly
-shorter than the intact gene); sequence and position bias; and sequence divergence within an
-ortholog group. **Single-end data, short genes:** PanScript runs kallisto with
-`--single-overhang` (default since v2.2.0), so reads from genes shorter than the fragment length
-are counted, but kallisto's effective length for these genes is still about length − fragment
-length. nTPM therefore overstates genes shorter than about two fragment lengths (≈3-fold for genes
-under 300 bp with 200 bp fragments in a simulation; without the option they were understated
-4–20-fold). Counts, and so `raw_counts` and `norm_counts`, are correct (see
+similar genes (paralogs); sequence and position bias; sequence divergence within an ortholog
+group; and coverage at gene ends, which depends a little on intergenic spacing (the gene-length
+divisor was within 0.2 log2 of the truth in simulation, not exact). For single-end data,
+PanScript runs kallisto with `--single-overhang` (default since v2.2.0); without it, genes
+shorter than the fragment length lose most of their reads (see
 [usage.md](usage.md#short-genes-single-end-data)).
 
 **Name:** "nTPM", file `ntpm.tsv`. The "n" stands for *normalised*: library size comes from
@@ -165,6 +186,6 @@ fixed `--seed`, so it's reproducible. The earlier R `umap` version used a random
 |------|-----------------|--------------|-------------------------|-------|
 | `raw_counts.tsv` | ✓ (scaled to median length) | ✗ | ✗ | counts (non-integer), linear |
 | `norm_counts.tsv` | ✓ | ✓ (core-genome DESeq2) | ✗ | counts, linear |
-| `ntpm.tsv` | ✓ (own effective length) | ✓ (core-genome DESeq2) | ✓ | TPM-like, linear |
+| `ntpm.tsv` | ✓ (own gene length) | ✓ (core-genome DESeq2) | ✓ | TPM-like, linear |
 
 Absent genes are NA in all matrices.

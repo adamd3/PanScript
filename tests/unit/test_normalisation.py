@@ -148,6 +148,18 @@ def ref_merged(genes, field):
     return out
 
 
+def ref_gene_lengths(genes):
+    """Merged target (gene) lengths: write_inputs gives each locus length
+    eff_length + 150; summed over quantified loci, NA as for counts."""
+    out = pd.DataFrame(index=list(genes), columns=SAMPLES, dtype=float)
+    for g, per in genes.items():
+        for s in SAMPLES:
+            vals = [l[2] + 150 for l in (per[s] or []) if l[2] is not None]
+            if vals:
+                out.loc[g, s] = np.sum(vals)
+    return out
+
+
 def ref_size_factors(raw):
     """DESeq2 median-of-ratios on rounded, complete-case (core) rows."""
     k = np.round(raw.dropna().to_numpy())
@@ -168,10 +180,12 @@ def ref_outputs(genes):
     raw = counts.div(lens).mul(med, axis=0)
     sf = ref_size_factors(raw)
     norm = raw.div(sf, axis=1)
-    # nTPM (P2): own-length rate / size factor, scaled by one global constant
-    rate = counts.div(lens).div(sf, axis=1)
+    # nTPM: rate per own GENE length (not effective length, since v2.3.1) /
+    # size factor, scaled by one global constant
+    glens = ref_gene_lengths(genes)
+    rate = counts.div(glens).div(sf, axis=1)
     K = 1e6 / rate.sum(axis=0, skipna=True).mean()
-    return {"counts": counts, "lens": lens, "raw": raw, "sf": sf,
+    return {"counts": counts, "lens": lens, "glens": glens, "raw": raw, "sf": sf,
             "norm": norm, "ntpm": rate * K}  # all linear scale (P6)
 
 
@@ -195,13 +209,14 @@ def run_scripts(genes):
         if r.returncode != 0:
             raise RuntimeError(f"{cmd[0]} failed:\n{r.stdout}\n{r.stderr}")
 
-    for script, out in [("merge_kallisto_counts.py", "counts.tsv"),
-                        ("merge_kallisto_lens.py", "lens.tsv")]:
+    for script, out, extra in [("merge_kallisto_counts.py", "counts.tsv", []),
+                               ("merge_kallisto_lens.py", "lens.tsv", []),
+                               ("merge_kallisto_lens.py", "glens.tsv", ["--field=length"])]:
         run([sys.executable, str(BIN / script), "--gene_presence_absence=gpa.csv",
-             "--metadata_merged=meta.tsv", f"--outf={out}"])
+             "--metadata_merged=meta.tsv", f"--outf={out}"] + extra)
     (tmp / "out").mkdir()
     r = subprocess.run(["Rscript", str(BIN / "DESeq2_normalise_counts.R"), "-c", "counts.tsv",
-                        "-l", "lens.tsv", "-m", "meta.tsv", "-o", "out"],
+                        "-l", "lens.tsv", "-L", "glens.tsv", "-m", "meta.tsv", "-o", "out"],
                        cwd=tmp, env=env, capture_output=True, text=True)
     if r.returncode != 0:
         raise RuntimeError(f"DESeq2_normalise_counts.R failed:\n{r.stdout}\n{r.stderr}")
@@ -267,6 +282,9 @@ class NormalisationTest(unittest.TestCase):
         lens = read_matrix(self.tmp / "lens.tsv")
         self.assertEqual(counts.loc["split1", "sA"], 120.0 + 80.0)
         self.assertEqual(lens.loc["split1", "sA"], 700.0 + 500.0)
+        glens = read_matrix(self.tmp / "glens.tsv")
+        self.assertEqual(glens.loc["split1", "sA"], (700.0 + 150) + (500.0 + 150))
+        self.assertTrue(np.isnan(glens.loc["split2", "sA"]))   # no locus quantified
         # per-isolate rate equals the pooled rate over its loci
         raw = read_matrix(self.tmp / "out" / "raw_counts.tsv")
         med = np.median([1200.0, 1190.0, 1210.0])
@@ -312,23 +330,26 @@ class NormalisationTest(unittest.TestCase):
         ntpm = read_matrix(self.tmp / "out" / "ntpm.tsv")
         counts = read_matrix(self.tmp / "counts.tsv")
         lens = read_matrix(self.tmp / "lens.tsv")
+        glens = read_matrix(self.tmp / "glens.tsv")
         sf = self.expected["sf"]
         # per-sample totals average exactly 1e6 (but are not each 1e6)
         self.assertAlmostEqual(ntpm.sum(axis=0).mean(), 1e6, delta=1e-3)
-        # within a sample, nTPM is proportional to counts / own length
-        # (i.e. comparable between genes, like TPM)
+        # within a sample, nTPM is proportional to counts / own GENE length
+        # (i.e. comparable between genes, like TPM), not counts / eff_length
         for s in SAMPLES:
-            r = (ntpm[s] / (counts[s] / lens[s])).dropna()
+            r = (ntpm[s] / (counts[s] / glens[s])).dropna()
             self.assertLess(r.std() / r.mean(), 1e-9, s)
-        # median length cancels: nTPM == norm_counts / median length * const
+            r_eff = (ntpm[s] / (counts[s] / lens[s])).dropna()
+            self.assertGreater(r_eff.std() / r_eff.mean(), 1e-3, s)
+        # nTPM == norm_counts * (eff_length / median length) / gene length * const
         norm = read_matrix(self.tmp / "out" / "norm_counts.tsv")
         med = lens.T.groupby(lambda s: DNA[s]).median().T.median(axis=1, skipna=True)
-        r = (ntpm / norm.div(med, axis=0)).stack()
+        r = (ntpm / (norm.mul(lens).div(med, axis=0) / glens)).stack()
         self.assertLess(r.std() / r.mean(), 1e-9)
         # across samples, a core gene's nTPM ratio is its rate ratio divided by
         # the size-factor ratio (library size from size factors, not totals)
         g = "core1"
-        rate = counts.loc[g] / lens.loc[g]
+        rate = counts.loc[g] / glens.loc[g]
         np.testing.assert_allclose((ntpm.loc[g] / ntpm.loc[g, "sA"]).to_numpy(),
                                    ((rate / sf) / (rate["sA"] / sf["sA"])).to_numpy(),
                                    rtol=1e-6)

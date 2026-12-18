@@ -31,7 +31,7 @@ paired-end samples (two from the same isolate) whose true expression is known.
 the run starts (types, allowed values and that input files exist), and misspelt parameter names are
 reported. Add `-resume` to restart a run from where it stopped, reusing finished steps.
 
-To run a specific release, add `-r <version>` (for example `-r v2.3.0`). This is recommended for
+To run a specific release, add `-r <version>` (for example `-r v2.3.1`). This is recommended for
 analyses you'll publish, so the exact pipeline version is recorded.
 
 ## Inputs
@@ -165,7 +165,7 @@ suffixes are visible in `gene_presence_absence.csv` (`gene_presence_absence_roar
 ### Fragment length (single-end data)
 
 kallisto needs the fragment length distribution to compute each gene's effective length, which
-PanScript uses for length scaling (`raw_counts`, `norm_counts`) and nTPM. With paired-end reads
+PanScript uses for length scaling (`raw_counts`, `norm_counts`). With paired-end reads
 kallisto estimates it from the pairs. With single-end reads it **can't be estimated** (a read
 never shows where its fragment ends), so it has to be given:
 
@@ -178,9 +178,15 @@ never shows where its fragment ends), so it has to be given:
 If any single-end sample runs with the defaults (150/20), the pipeline prints a warning. The
 values used for each sample are recorded in `pipeline_info/metadata_final_*.tsv`.
 
-How much it matters: the fragment length mostly affects short genes (a few hundred bp), whose
-effective length depends most on it. Comparing one gene across samples changes little as long as
-every sample uses the same value. Comparisons between genes (nTPM) are affected more.
+How much it matters: little. Length scaling uses only the ratio of one gene's effective length
+between isolates, which changes little as long as every sample uses the same value. nTPM doesn't
+use the effective length at all (since v2.3.1). With single-end data, the value also decides which
+reads kallisto keeps near gene ends, which is why `--single-overhang` is on (below).
+
+Bacterial RNA-seq fragments can run longer than the 150 bp default. In the paired-end
+*M. tuberculosis* showcase data, the median fragment was 184 bp (interquartile range 153–223). If
+a single-end library's fragment length isn't known, a paired-end dataset made with the same
+protocol is a better guide than the default.
 
 ### Short genes (single-end data)
 
@@ -192,12 +198,9 @@ kallisto with `--single-overhang` for single-end samples, which keeps these read
 (`--single_overhang true`, the default since v2.2.0). Set `--single_overhang false` to
 reproduce v2.1.0 and earlier. Paired-end samples are not affected.
 
-One caveat remains. kallisto's effective length for a short gene is still about its length
-minus the fragment length, so nTPM, which divides by the effective length, **overstates** genes
-shorter than about two fragment lengths (in a simulation with 200 bp fragments, about 3-fold
-for genes under 300 bp). `raw_counts` and `norm_counts` aren't affected, because they use the
-effective length only as a ratio between isolates. Treat between-gene comparisons involving
-very short genes with care. See [normalisation.md](normalisation.md).
+nTPM divides by each gene's length rather than kallisto's effective length (since v2.3.1). The
+effective length is about length − fragment length, which made nTPM overstate genes under 150 bp
+5–7-fold in single-end and paired-end data. See [normalisation.md](normalisation.md).
 
 ### Strandedness
 

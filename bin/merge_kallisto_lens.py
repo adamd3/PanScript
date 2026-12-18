@@ -46,11 +46,18 @@ def parse():
         default = "./"
     )
     parser.add_argument("--outf", help="File for results")
+    parser.add_argument(
+        "--field", default="eff_length", choices=["eff_length", "length"],
+        help="abundance.tsv column to merge: kallisto's effective length "
+             "(default; used for length scaling) or the target length "
+             "(the gene length; used for nTPM)"
+    )
     args = parser.parse_args()
     merge_counts(**vars(args))
 
 
-def merge_counts(gene_presence_absence, metadata_merged, kallisto_dir, outf):
+def merge_counts(gene_presence_absence, metadata_merged, kallisto_dir, outf,
+                 field="eff_length"):
     metadata = pd.read_csv(metadata_merged, sep = "\t")
     # read only the Gene column and the isolates in the metadata: the table
     # can have thousands of isolates
@@ -65,7 +72,7 @@ def merge_counts(gene_presence_absence, metadata_merged, kallisto_dir, outf):
         quant_file = os.path.join(
             kallisto_dir, 'kallisto_'+sample_name, 'abundance.tsv')
         quant_dat = pd.read_csv(quant_file, sep = "\t")
-        quant_dat = quant_dat[["target_id", "eff_length"]]
+        quant_dat = quant_dat[["target_id", field]]
         quant_dat = quant_dat.rename(columns={'target_id': sample_name})
         cg = csv_data[["Gene", dna_sample_id]]
         cg = cg.rename(columns={dna_sample_id: sample_name})
@@ -78,18 +85,18 @@ def merge_counts(gene_presence_absence, metadata_merged, kallisto_dir, outf):
         for split_set in split_genes:
             ind_genes = split_set.split(";")
             expr_vals = quant_dat[quant_dat[sample_name].isin(ind_genes)]
-            # gene split into several loci in this isolate: total effective
-            # length over its loci (NaN, not 0, if none were quantified)
-            split_dict[split_set] = expr_vals["eff_length"].sum(min_count=1)
+            # gene split into several loci in this isolate: total length
+            # over its loci (NaN, not 0, if none were quantified)
+            split_dict[split_set] = expr_vals[field].sum(min_count=1)
         quant_split = pd.DataFrame([split_dict]).transpose()
-        quant_split.rename(columns={0:'eff_length'}, inplace=True)
+        quant_split.rename(columns={0:field}, inplace=True)
         quant_split[sample_name] = quant_split.index
-        quant_split = quant_split[[sample_name, "eff_length"]]
+        quant_split = quant_split[[sample_name, field]]
         quant_split.reset_index(drop = True, inplace = True)
         quant_combined = pd.concat([quant_dat, quant_split], ignore_index = True)
         quant_merged = pd.merge(cg, quant_combined, on=sample_name)
-        quant_merged = quant_merged[["Gene", "eff_length"]]
-        quant_merged = quant_merged.rename(columns={'eff_length': sample_name})
+        quant_merged = quant_merged[["Gene", field]]
+        quant_merged = quant_merged.rename(columns={field: sample_name})
         quant_dfs.append(quant_merged)
     quant_dfs = [df.set_index('Gene') for df in quant_dfs]
     quant_merged = pd.concat(quant_dfs, axis=1)
