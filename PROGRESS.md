@@ -37,7 +37,13 @@ The data-processing agent can make the new files from its v2.2.0 runs (commands 
 `~/PanScript_data_processing/docs/notes_for_panscript_pipeline.md`, end section).
 
 Still open:
-- Q19 item 1 (nTPM divisor for short genes): waiting for the data-processing boundary test.
+- Q19 item 1 (nTPM divisor for short genes), updated 2026-12-18:
+  - The data-processing boundary test is done: 15 *M. tuberculosis* paired-end isolates, BWA against each isolate's own assembly. Fragments ignore gene boundaries: the contained fraction matches (L−F+1)/(L+F−1) at every length. 34.4% of pairs can't be placed inside one CDS. Median fragment 184 bp.
+  - So the nTPM short-gene overstatement is real.
+  - They proposed dividing by (L+F−1). Claude's view: that is the featureCounts divisor (any overlapping fragment). kallisto counts reads inside the gene for single-end with overhang, about L−R+1, and pairs with both mates in the gene for paired-end, about L−F+1 ≈ its effective length, so paired-end nTPM is probably already near right. Both have slack at gene ends from k-mers in intergenic sequence.
+  - Asked them (reply at the end of their `docs/notes_for_panscript_pipeline.md`) for a genome-placement simulation that tests four candidate divisors. Implement the winner for **nTPM only**, after the user approves.
+  - `raw_counts`/`norm_counts` stay unchanged: they use only the ratio between isolates, which barely moves.
+  - Docs updated 2026-12-18 (caveat now cites the measurement; note that fragments run longer than 150 bp).
 - Reference diagnostic tier 2: after publication.
 - H3 remainder, H8, CITATION.cff co-authors.
 

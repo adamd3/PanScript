@@ -139,9 +139,12 @@ shorter than the intact gene); sequence and position bias; and sequence divergen
 ortholog group. **Single-end data, short genes:** PanScript runs kallisto with
 `--single-overhang` (default since v2.2.0), so reads from genes shorter than the fragment length
 are counted, but kallisto's effective length for these genes is still about length − fragment
-length. nTPM therefore overstates genes shorter than about two fragment lengths (≈3-fold for genes
-under 300 bp with 200 bp fragments in a simulation; without the option they were understated
-4–20-fold). Counts, and so `raw_counts` and `norm_counts`, are correct (see
+length. nTPM therefore overstates genes shorter than about two fragment lengths: about 7-fold for
+genes under 150 bp in a simulation of the showcase single-end data (without the option they were
+understated 4–20-fold). Real paired-end data (*M. tuberculosis*, BWA against each isolate's own
+assembly) show that fragments are laid down regardless of gene boundaries, so this is a real
+effect rather than a simulation artefact. A corrected length for single-end nTPM is being
+calibrated. Counts, and so `raw_counts` and `norm_counts`, are correct (see
 [usage.md](usage.md#short-genes-single-end-data)).
 
 **Name:** "nTPM", file `ntpm.tsv`. The "n" stands for *normalised*: library size comes from
