@@ -24,6 +24,8 @@ Read [CLAUDE.md](CLAUDE.md) first.
 **To resume:** read CLAUDE.md, then this section. Work is on `dev` (clean, pushed, CI green on
 all 8 jobs). No task is claimed or in progress, and there are no unmerged branches.
 
+**v2.3.1 is released (2026-12-18):** tag `v2.3.1`, GitHub release https://github.com/adamd3/PanScript/releases/tag/v2.3.1, Zenodo DOI: VERSION_DOI_PENDING. nTPM now divides by the gene length (Q19 item 1); `ntpm.tsv` is the only output that changes. The data-processing agent regenerates nTPM from its existing runs (no kallisto, no genetics rerun).
+
 **v2.3.0 is released (2026-12-18):** tag `v2.3.0` on `main`, GitHub release
 https://github.com/adamd3/PanScript/releases/tag/v2.3.0, Zenodo DOI **10.5281/zenodo.25365791**. Same image
 (`adamd3/panscript:2.0.0`). Verified 2026-12-18: `nextflow run adamd3/PanScript -r v2.3.0` with `test,docker` and `test_pe,docker` from GitHub match both baselines, new files included. Contents:
