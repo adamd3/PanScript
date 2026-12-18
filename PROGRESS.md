@@ -19,53 +19,37 @@ Read [CLAUDE.md](CLAUDE.md) first.
 
 ---
 
-## ▶ Start here (status as of 2026-12-08, evening)
+## ▶ Start here (status as of 2026-12-18)
 
 **To resume:** read CLAUDE.md, then this section. Work is on `dev` (clean, pushed, CI green on
-all 8 jobs). No task is claimed or in progress, and there are no unmerged branches.
+all 8 jobs); `main` = the latest release. No task is claimed or in progress, and there are no
+unmerged branches.
 
-**v2.3.1 is released (2026-12-18):** tag `v2.3.1`, GitHub release https://github.com/adamd3/PanScript/releases/tag/v2.3.1, Zenodo DOI **10.5281/zenodo.25370058**. nTPM now divides by the gene length (Q19 item 1); `ntpm.tsv` is the only output that changes. Verified: `-r v2.3.1` from GitHub, `test` and `test_pe`, matches both baselines (every compared file). The data-processing agent regenerates nTPM from its existing runs (no kallisto, no genetics rerun).
+**Current release: v2.3.1 (2026-12-18)**, Zenodo DOI **10.5281/zenodo.25370058** (concept DOI
+10.5281/zenodo.24375403, all versions). Image `adamd3/panscript:2.0.0`, unchanged since v2.0.0.
+Each release was verified by running `-r <tag>` from GitHub with `test` and `test_pe` against both
+baselines.
 
-**v2.3.0 is released (2026-12-18):** tag `v2.3.0` on `main`, GitHub release
-https://github.com/adamd3/PanScript/releases/tag/v2.3.0, Zenodo DOI **10.5281/zenodo.25365791**. Same image
-(`adamd3/panscript:2.0.0`). Verified 2026-12-18: `nextflow run adamd3/PanScript -r v2.3.0` with `test,docker` and `test_pe,docker` from GitHub match both baselines, new files included. Contents:
-- Q19 items: `--kmer_size`, `gene_counts/n_loci.tsv`, `--reference_isolate` → `reference_diagnostic/`.
-- `gene_info.tsv` and `size_factors.tsv` (warns if fewer than 500 core genes are used).
-- A `--min_pseudoaligned` warning (default 30%).
-- `docs/differential_expression.md` (closes R7).
+| Release | Date | DOI | What changed (outputs) |
+|---|---|---|---|
+| v2.3.1 | 2026-12-18 | 10.5281/zenodo.25370058 | nTPM divides by gene length, not kallisto's effective length (Q19 item 1). Only `ntpm.tsv` changes. |
+| v2.3.0 | 2026-12-18 | 10.5281/zenodo.25365791 | Additive only: `--kmer_size`, `n_loci.tsv`, `--reference_isolate`, `gene_info.tsv`, `size_factors.tsv`, `--min_pseudoaligned` warning, DE guide (Q19, R7). |
+| v2.2.0 | 2026-12-15 | 10.5281/zenodo.25226735 | `--single-overhang` for single-end samples (D8); single-end counts change. |
+| v2.1.0 | 2026-12-08 | 10.5281/zenodo.24972259 | D2, D4–D7 (per-isolate median length, fragment length per sample, strandedness consensus). |
+| v2.0.0 | 2026-11-19 | 10.5281/zenodo.24375404 | First release under the PanScript name. |
 
-All of it is additive: existing outputs are identical to v2.2.0, so the showcase data need no rerun.
-The data-processing agent can make the new files from its v2.2.0 runs (commands in
-`~/PanScript_data_processing/docs/notes_for_panscript_pipeline.md`, end section).
+**Showcase data (data-processing agent, `~/PanScript_data_processing`):**
+- Counts-based results come from v2.2.0 runs: *S. pyogenes* and *P. aeruginosa* single-end. *M. tuberculosis* is paired-end and was run on v2.1.0, but its output is identical in v2.2.0.
+- Every later release leaves `raw_counts`/`norm_counts` byte-identical. The v2.3.x files (new files, corrected nTPM) can be made from those runs without kallisto. Commands are at the end of `~/PanScript_data_processing/docs/notes_for_panscript_pipeline.md`, which is also where the two agents exchange pipeline requests.
 
-Still open:
-- Q19 item 1 (nTPM divisor): **DONE 2026-12-18, user approved, release v2.3.1.**
-  - Data-processing calibration: a genome-placement simulation with known truth (2 isolates each of spyo SE, paer SE, mtb PE), kallisto run as PanScript runs it.
-  - Median log2 error for genes under 150 bp: eff_length +2.3 to +2.95; L−R+1 +0.5 to +2.3; L+F−1 −0.7 to −1.0; **plain gene length L within ±0.2 in every bin**.
-  - Claude's earlier claim that paired-end nTPM was already near right was wrong: it was off about 5×.
-  - nTPM now = count / gene length (kallisto target `length`, summed over split loci) / size factor × K. New `--field length` option in `merge_kallisto_lens.py`, new `kallisto_merged_gene_lengths_*.tsv`, new `-L` input to the R script.
-  - `raw_counts`/`norm_counts` byte-identical, so the data-processing agent needs no genetics rerun, only an nTPM regeneration.
-  - Baselines: `ntpm.tsv` re-captured in both.
-- Reference diagnostic tier 2: after publication.
-- H3 remainder, H8, CITATION.cff co-authors.
+**Open (none blocking):**
+- Reference diagnostic tier 2 (quantify each sample against the reference, to measure divergence as well as missing genes): after publication.
+- H3 remainder (local single-end test), H8 (minor code issues).
+- CITATION.cff co-authors: waiting for names and affiliations from the user.
 
-Lesson (2026-12-17): Nextflow's task hash includes the process's script **source**, so any edit to
-a process block invalidates `-resume` for it and everything downstream.
-
-**v2.2.0 is released (2026-12-15):** tag `v2.2.0` on `main`, GitHub release
-https://github.com/adamd3/PanScript/releases/tag/v2.2.0, Zenodo DOI **10.5281/zenodo.25226735**
-(concept DOI 10.5281/zenodo.24375403 unchanged). Same image (`adamd3/panscript:2.0.0`). Contents:
-D8 (`--single-overhang` on by default for single-end samples; single-end outputs change, paired-end
-identical to v2.1.0). Verified: `nextflow run adamd3/PanScript -r v2.2.0` with `-profile test,docker` and `test_pe,docker` from GitHub match both baselines and report version 2.2.0. The data-processing agent re-quantifies the single-end showcase datasets
-(*S. pyogenes*, *P. aeruginosa*) with `-r v2.2.0` (note in `~/PanScript_data_processing/PROGRESS.md`);
-not done in this repo. **Wait for the user's report**, including the nTPM-by-length check from
-their simulation (possible follow-up, needs approval: nTPM length for single-end short genes).
-Previous: v2.1.0 (2026-12-08), DOI 10.5281/zenodo.24972259.
-
-**Earlier release:** v2.0.0 (tag on `main`, image `adamd3/panscript:2.0.0` `sha256:7a1fbe6c…`, Zenodo
-concept DOI 10.5281/zenodo.24375403; v2.0.0: 10.5281/zenodo.24375404). `main` also has the DOI
-docs commit (915af91). Everything else since the release is on `dev` only and listed under
-"Unreleased" in CHANGELOG.md.
+**Lessons:**
+- Nextflow's task hash includes the process's script **source**, so editing a process block invalidates `-resume` for it and everything downstream (2026-12-17).
+- kallisto's effective length doesn't suit bacterial RNA-seq: fragments tile the genome across gene boundaries, so nTPM uses the gene length (2026-12-18; see `docs/normalisation.md` step 5).
 
 **Related repos:** manuscript in `~/PanScript_manuscript`; the user is preparing the three
 showcase datasets (*S. pyogenes* emm28, *M. tuberculosis*, *P. aeruginosa*; 400–550 samples

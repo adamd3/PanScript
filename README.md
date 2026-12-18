@@ -21,11 +21,13 @@ The pipeline requires the output from a pan-genome analysis with [`Panaroo`](htt
 
 1. Input checks: Panaroo loci missing from each isolate's FASTA, and library strandedness
 2. Adaptor trimming and read QC ([`fastp`](https://github.com/OpenGene/fastp))
-3. Pseudo-alignment to strain-specific gene sets ([`kallisto`](https://pachterlab.github.io/kallisto/))
+3. Pseudo-alignment of each sample to its own isolate's gene set ([`kallisto`](https://pachterlab.github.io/kallisto/))
 4. Merging and length-scaling of counts for orthologous genes
 5. Size-factor scaling of merged counts using the core genome ([`DESeq2`](https://bioconductor.org/packages/release/bioc/html/DESeq2.html)), and calculation of normalised TPM (nTPM)
 6. Visualisation of gene expression across isolates ([`UMAP`](https://umap-learn.readthedocs.io/))
 7. One QC report for the whole run ([`MultiQC`](https://multiqc.info/))
+8. Optional: how much of each sample's expression a single reference genome would miss
+   (`--reference_isolate`)
 
 ## Quick start
 
@@ -63,6 +65,9 @@ is absent from an isolate, linear scale):
 - `norm_counts.tsv`: also normalised for library size with core-genome DESeq2 size factors. Compare
   the same gene across samples.
 - `ntpm.tsv`: normalised TPM. Compare between genes and across samples.
+
+Alongside them: `gene_info.tsv` (gene names, annotations, core or accessory), `size_factors.tsv`
+and `n_loci.tsv` (how many loci are behind each value).
 
 `multiqc/multiqc_report.html` summarises read QC, pseudo-alignment rates and the input checks for
 every sample. See [output](docs/output.md) for everything else.
