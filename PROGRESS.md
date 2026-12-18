@@ -24,7 +24,7 @@ Read [CLAUDE.md](CLAUDE.md) first.
 **To resume:** read CLAUDE.md, then this section. Work is on `dev` (clean, pushed, CI green on
 all 8 jobs). No task is claimed or in progress, and there are no unmerged branches.
 
-**v2.3.1 is released (2026-12-18):** tag `v2.3.1`, GitHub release https://github.com/adamd3/PanScript/releases/tag/v2.3.1, Zenodo DOI **10.5281/zenodo.25370058**. nTPM now divides by the gene length (Q19 item 1); `ntpm.tsv` is the only output that changes. The data-processing agent regenerates nTPM from its existing runs (no kallisto, no genetics rerun).
+**v2.3.1 is released (2026-12-18):** tag `v2.3.1`, GitHub release https://github.com/adamd3/PanScript/releases/tag/v2.3.1, Zenodo DOI **10.5281/zenodo.25370058**. nTPM now divides by the gene length (Q19 item 1); `ntpm.tsv` is the only output that changes. Verified: `-r v2.3.1` from GitHub, `test` and `test_pe`, matches both baselines (every compared file). The data-processing agent regenerates nTPM from its existing runs (no kallisto, no genetics rerun).
 
 **v2.3.0 is released (2026-12-18):** tag `v2.3.0` on `main`, GitHub release
 https://github.com/adamd3/PanScript/releases/tag/v2.3.0, Zenodo DOI **10.5281/zenodo.25365791**. Same image
