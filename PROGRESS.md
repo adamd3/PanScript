@@ -26,7 +26,7 @@ all 8 jobs). No task is claimed or in progress, and there are no unmerged branch
 
 **v2.3.0 is released (2026-12-18):** tag `v2.3.0` on `main`, GitHub release
 https://github.com/adamd3/PanScript/releases/tag/v2.3.0, Zenodo DOI **10.5281/zenodo.25365791**. Same image
-(`adamd3/panscript:2.0.0`). Contents:
+(`adamd3/panscript:2.0.0`). Verified 2026-12-18: `nextflow run adamd3/PanScript -r v2.3.0` with `test,docker` and `test_pe,docker` from GitHub match both baselines, new files included. Contents:
 - Q19 items: `--kmer_size`, `gene_counts/n_loci.tsv`, `--reference_isolate` → `reference_diagnostic/`.
 - `gene_info.tsv` and `size_factors.tsv` (warns if fewer than 500 core genes are used).
 - A `--min_pseudoaligned` warning (default 30%).
