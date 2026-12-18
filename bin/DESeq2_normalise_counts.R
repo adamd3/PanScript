@@ -21,6 +21,11 @@ option_list <- list(
         type = "character", default = NULL,
         help = "table of effective lengths per gene", metavar = "character"
     ),
+    make_option(c("-L", "--gene_lengths"),
+        type = "character", default = NULL,
+        help = "table of gene (target) lengths per gene; the nTPM divisor",
+        metavar = "character"
+    ),
     make_option(c("-m", "--metadata"),
         type = "character", default = NULL,
         help = "sample metadata (sample_name, dna_sample_id); used to take the
@@ -46,8 +51,10 @@ counts_f <- opt$counts
 lengths_f <- opt$lengths
 metadata_f <- opt$metadata
 outdir <- opt$outdir
-if (is.null(counts_f) || is.null(lengths_f) || is.null(metadata_f) || is.null(outdir)) {
-    stop("--counts, --lengths, --metadata and --outdir are all required")
+gene_lengths_f <- opt$gene_lengths
+if (is.null(counts_f) || is.null(lengths_f) || is.null(gene_lengths_f) ||
+    is.null(metadata_f) || is.null(outdir)) {
+    stop("--counts, --lengths, --gene_lengths, --metadata and --outdir are all required")
 }
 
 
@@ -56,12 +63,15 @@ counts_tab <- suppressMessages(read_tsv(counts_f))
 lengths_tab <- suppressMessages(read_tsv(lengths_f))
 
 lengths_tab <- lengths_tab[match(counts_tab$Gene, lengths_tab$Gene), ]
+gene_lengths_tab <- suppressMessages(read_tsv(gene_lengths_f))
+gene_lengths_tab <- gene_lengths_tab[match(counts_tab$Gene, gene_lengths_tab$Gene), ]
 
 gene_ids <- counts_tab$Gene
 ## check.names = FALSE keeps sample names as given (e.g. "PA-01" or "1234"
 ## would otherwise become "PA.01" and "X1234")
 counts_tab <- data.frame(counts_tab[, 2:ncol(counts_tab)], check.names = FALSE)
 lengths_tab <- data.frame(lengths_tab[, 2:ncol(lengths_tab)], check.names = FALSE)
+gene_lengths_tab <- data.frame(gene_lengths_tab[, colnames(lengths_tab)], check.names = FALSE)
 rownames(counts_tab) <- rownames(lengths_tab) <- gene_ids
 
 ## isolate (dna_sample_id) of each sample
@@ -155,13 +165,18 @@ if (!is.null(opt$gpa)) {
 res_df <- sweep(counts_tab_scaled, 2, size_factors, `/`)
 
 ## get nTPM values (see docs/normalisation.md):
-##   x[g, s] = (counts / isolate's own effective length) / size factor
+##   x[g, s] = (counts / isolate's own gene length) / size factor
+## The divisor is the plain gene (target) length, not kallisto's effective
+## length (since v2.3.1): bacterial RNA-seq fragments tile the genome across
+## gene boundaries, so counts are proportional to gene length; the effective
+## length (length - fragment length) overstated short genes about 5-7-fold in
+## a genome-placement simulation with known truth.
 ## i.e. reads per unit length, normalised for library size with the core-gene
 ## size factors (not per-sample totals, which depend on accessory gene content).
 ## A single global constant K puts values on a TPM-like scale: per-sample
 ## totals average 1e6 across samples. K is identical for every gene and sample,
 ## so it does not affect any comparison.
-rate_df <- sweep(counts_tab / lengths_tab, 2, size_factors, `/`)
+rate_df <- sweep(counts_tab / gene_lengths_tab, 2, size_factors, `/`)
 K <- 1e6 / mean(colSums(rate_df, na.rm = TRUE))
 ntpm_df <- rate_df * K
 
