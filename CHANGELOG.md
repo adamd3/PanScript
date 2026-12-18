@@ -2,12 +2,15 @@
 
 All notable changes to PanScript. Versions follow [semantic versioning](https://semver.org/).
 
-## Unreleased (planned v2.3.0)
+## v2.3.0 (2026-12-18)
+
+Same container image as v2.2.0 (`adamd3/panscript:2.0.0`): no tool versions changed.
 
 New optional features. **Existing outputs are unchanged** at the default settings (same matrices
 as v2.2.0). For an existing v2.2.0 run, the new files can also be made without re-running
-kallisto: `bin/merge_kallisto_counts.py ... --n_loci_outf n_loci.tsv` and
-`bin/reference_diagnostic.py` on the run's outputs.
+kallisto, by running these on the run's outputs: `bin/merge_kallisto_counts.py ... --n_loci_outf n_loci.tsv`,
+`bin/DESeq2_normalise_counts.R ... -g <gene_presence_absence.csv>` (`gene_info.tsv`,
+`size_factors.tsv`) and `bin/reference_diagnostic.py`.
 
 - `gene_counts/n_loci.tsv`: number of loci behind each value of the matrices (split genes,
   extra copies), so copy number can be told apart from expression.
