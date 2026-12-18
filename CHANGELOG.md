@@ -4,6 +4,8 @@ All notable changes to PanScript. Versions follow [semantic versioning](https://
 
 ## v2.3.1 (2026-12-18)
 
+DOI: [10.5281/zenodo.25370058](https://doi.org/10.5281/zenodo.25370058)
+
 Same container image (`adamd3/panscript:2.0.0`). Changes `ntpm.tsv` only.
 
 ### Changes to outputs
