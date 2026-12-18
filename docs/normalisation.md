@@ -38,7 +38,9 @@ For gene group *g* in sample *s* (from isolate *i(s)*):
 When a gene group maps to several loci in an isolate, their counts and effective lengths are both
 **summed** over the loci that kallisto quantified. *L<sub>gs</sub>* is then the total length of the
 gene in that isolate, and the rate *c/L* is the pooled rate over its loci. If none of the loci were
-quantified (all missing from the isolate FASTA), the value is NA, not 0.
+quantified (all missing from the isolate FASTA), the value is NA, not 0. The number of loci
+behind each value is reported in `gene_counts/n_loci.tsv`. Because the rate is pooled, a gene with
+two full-length copies gets the per-copy rate, so the matrices are already adjusted for copy number.
 
 **Matching locus IDs.** In `gene_presence_absence.csv`, Panaroo appends status suffixes to some
 locus IDs: `_len` (length differs from the rest of the group), `_pseudo` (invalid gene) and `_stop`
@@ -84,6 +86,9 @@ Two consequences of "no NA in any sample":
 - As in any median-of-ratios estimate, DESeq2 also ignores genes with a zero count in any
   sample (their geometric mean is 0). So the size factors come from core genes expressed in
   every sample.
+
+The size factors, the number of core genes and the number actually used are written to
+`gene_counts/size_factors.tsv` (since v2.3.0). The run warns if fewer than 500 core genes are used.
 
 The reasoning: median-of-ratios needs the same genes in every sample. The core genome usually has
 thousands of genes, which is plenty for a robust estimate. And median-of-ratios isn't thrown off

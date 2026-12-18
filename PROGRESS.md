@@ -24,11 +24,31 @@ Read [CLAUDE.md](CLAUDE.md) first.
 **To resume:** read CLAUDE.md, then this section. Work is on `dev` (clean, pushed, CI green on
 all 8 jobs). No task is claimed or in progress, and there are no unmerged branches.
 
+**v2.3.0 is released (2026-12-18):** tag `v2.3.0` on `main`, GitHub release
+https://github.com/adamd3/PanScript/releases/tag/v2.3.0, Zenodo DOI: VERSION_DOI_PENDING. Same image
+(`adamd3/panscript:2.0.0`). Contents:
+- Q19 items: `--kmer_size`, `gene_counts/n_loci.tsv`, `--reference_isolate` → `reference_diagnostic/`.
+- `gene_info.tsv` and `size_factors.tsv` (warns if fewer than 500 core genes are used).
+- A `--min_pseudoaligned` warning (default 30%).
+- `docs/differential_expression.md` (closes R7).
+
+All of it is additive: existing outputs are identical to v2.2.0, so the showcase data need no rerun.
+The data-processing agent can make the new files from its v2.2.0 runs (commands in
+`~/PanScript_data_processing/docs/notes_for_panscript_pipeline.md`, end section).
+
+Still open:
+- Q19 item 1 (nTPM divisor for short genes): waiting for the data-processing boundary test.
+- Reference diagnostic tier 2: after publication.
+- H3 remainder, H8, CITATION.cff co-authors.
+
+Lesson (2026-12-17): Nextflow's task hash includes the process's script **source**, so any edit to
+a process block invalidates `-resume` for it and everything downstream.
+
 **v2.2.0 is released (2026-12-15):** tag `v2.2.0` on `main`, GitHub release
 https://github.com/adamd3/PanScript/releases/tag/v2.2.0, Zenodo DOI **10.5281/zenodo.25226735**
 (concept DOI 10.5281/zenodo.24375403 unchanged). Same image (`adamd3/panscript:2.0.0`). Contents:
 D8 (`--single-overhang` on by default for single-end samples; single-end outputs change, paired-end
-identical to v2.1.0). The data-processing agent re-quantifies the single-end showcase datasets
+identical to v2.1.0). Verified: `nextflow run adamd3/PanScript -r v2.2.0` with `-profile test,docker` and `test_pe,docker` from GitHub match both baselines and report version 2.2.0. The data-processing agent re-quantifies the single-end showcase datasets
 (*S. pyogenes*, *P. aeruginosa*) with `-r v2.2.0` (note in `~/PanScript_data_processing/PROGRESS.md`);
 not done in this repo. **Wait for the user's report**, including the nTPM-by-length check from
 their simulation (possible follow-up, needs approval: nTPM length for single-end short genes).
@@ -236,7 +256,7 @@ data on a branch get tested, and runs need no network.
   samples. 3 unit tests (`tests/unit/test_check_metadata.py`); test metadata output unchanged.
 - **R6. Log2 outputs.** `norm_counts.tsv` and `rpkm_counts.tsv` are log2(x+1)-transformed
   (`-t TRUE` is hard-coded), but the file names and README don't say so (P6).
-- **R7. Downstream differential expression.** Length scaling gives non-integer `raw_counts`. If
+- **R7. [Done 2026-12-17: `docs/differential_expression.md`, rounded `raw_counts` + PanScript size factors, and the normalisation-factor alternative] Downstream differential expression.** Length scaling gives non-integer `raw_counts`. If
   users take them into DESeq2 for differential expression, document the recommended route:
   rounded `raw_counts`, or raw `est_counts` plus a per-gene, per-sample length offset (as tximport
   does). Unanswered; lower priority, but reviewers may ask.
@@ -264,6 +284,8 @@ data on a branch get tested, and runs need no network.
 ## Open questions for the user
 
 - **Q17 (decided 2026-12-15: on by default, as `--single_overhang true`; user: "cleaner" to switch now, before the paper; showcase re-quantification is for the data-processing agent, not this repo):** turn on kallisto `--single-overhang` for single-end samples by default (changes single-end outputs; the manuscript's *S. pyogenes* and *P. aeruginosa* quantifications would need rerunning), or add it as an opt-in parameter? The user asked not to implement anything until they explicitly approve.
+- **Q18 (2026-12-16; BWA withdrawn by the data-processing agent 2026-12-17, see Q19):** the data-processing agent (`~/PanScript_data_processing/PROGRESS.md`, "PanScript could offer BWA against the user's own assembly") suggests an optional `--quantifier bwa` (BWA-MEM + featureCounts on each isolate's own genes). Their benchmark: both unbiased by divergence; kallisto −0.06 log2 in *P. aeruginosa* (51 bp reads, 4.6% of reads lost to sequencing errors with k = 31); BWA has ~10× more gross errors (multi-mapping families); no conclusion changes. Claude's view: not before submission (new tools in the image, second code path, a new length definition for normalisation, tests and docs, for no change in results). Cheaper alternative for short reads: an optional `--kmer_size` for the kallisto index (e.g. 21 for ~50 bp reads; default 31, outputs unchanged), testable on their *P. aeruginosa* simulation. Note that a uniform read loss is largely absorbed by the size factors. Waiting for the user.
+- **Q19 (2026-12-17; user approved items 2–4 for one release, v2.3.0; item 1 on hold until the data-processing boundary test; DONE on `feat/v2.3.0-features`: `--kmer_size`, `gene_counts/n_loci.tsv`, `--reference_isolate` → `reference_diagnostic/`, all additive and existing outputs unchanged; baselines gained the new files):** suggestions in `~/PanScript_data_processing/docs/notes_for_panscript_pipeline.md`. (1) nTPM and short genes: their simulation can't settle it (fragments placed inside genes); they propose measuring fragments that cross gene boundaries in about 15 paired-end *M. tuberculosis* samples with BWA. Don't change nTPM yet. (2) `--kmer_size` tested: at k = 21, *P. aeruginosa* goes from 95.4% to 99.8% pseudo-aligned and from −0.065 to 0.000 log2, with no extra spurious counts. Proposed as optional, default 31. (3) `n_loci.tsv` (loci per group × sample), additive. Note for them: summed counts / summed eff_length already gives a per-copy rate, so raw/norm/nTPM are already dosage-adjusted for multi-copy cells. (4) An optional "do I need PanScript?" diagnostic against a nominated reference isolate. Claude's proposal: a post-processing tier from Panaroo groups (groups absent from the reference and their share of counts), with an optional extra-quantification tier later. (5) BWA withdrawn. Items 2–4 leave existing outputs unchanged by default. Waiting for the user.
 - Q16: resolved 2026-12-08 (D6: options (a)+(b)+(c) implemented). Was (from the data-processing work; see D6): how should single-end fragment length be handled? It can't be estimated from single-end reads. Which of D6's options (a)–(e) to implement before the showcase runs? For the showcase itself the values will be set per dataset (from the papers' library prep if reported, otherwise a stated assumption).
 - Q15: resolved 2026-11-20 (merged; 915af91 on `main`). Was: merge the DOI docs commit (078b454, docs only) from `dev` into
   `main` now, so the GitHub front page shows the DOI, or leave it for the next release?

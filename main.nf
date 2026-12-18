@@ -17,7 +17,7 @@
 */
 include {CHECK_META_FILE; CHECK_FASTA_LOCI} from './modules/metadata'
 include {FASTP} from './modules/trim_reads'
-include {KALLISTO_INDEX; KALLISTO_QUANT; MERGE_COUNTS_AND_LENS; CHECK_STRANDEDNESS; RESOLVE_STRANDEDNESS} from './modules/kallisto'
+include {KALLISTO_INDEX; KALLISTO_QUANT; MERGE_COUNTS_AND_LENS; CHECK_STRANDEDNESS; RESOLVE_STRANDEDNESS; REFERENCE_DIAGNOSTIC} from './modules/kallisto'
 include {DESEQ_NORMALISE_COUNTS} from './modules/normalisation'
 include {UMAP_SAMPLES} from './modules/plots'
 include {SOFTWARE_VERSIONS} from './modules/versions'
@@ -154,6 +154,10 @@ def validateParams() {
     if (unknown) {
         log.warn "Unrecognised parameter(s), ignored: ${unknown.collect { "--${it}" }.join(', ')} (see --help)"
     }
+    def k = coerceParam(params.kmer_size, 'integer')
+    if (k != null && k % 2 == 0) {
+        errors << "--kmer_size (${params.kmer_size}): must be odd"
+    }
     // checks across parameters
     if (params.strandedness.toString() == 'auto' && coerceParam(params.strandedness_check_reads, 'integer') == 0) {
         errors << '--strandedness auto needs the strandedness check; set --strandedness_check_reads > 0'
@@ -282,6 +286,24 @@ workflow MAIN {
     ch_kallisto_out_dirs = KALLISTO_QUANT.out.kallisto_out_dirs
     ch_multiqc_files = ch_multiqc_files.mix(KALLISTO_QUANT.out.log)
 
+    // one warning listing samples with a low pseudo-alignment rate (often the
+    // wrong FASTA, wrong strandedness or contamination)
+    def min_pct = params.min_pseudoaligned as BigDecimal
+    ch_kallisto_out_dirs
+        .map { d ->
+            def info = new groovy.json.JsonSlurper().parseText(d.resolve('run_info.json').text)
+            [ d.name.replaceFirst(/^kallisto_/, ''), info.p_pseudoaligned as BigDecimal ]
+        }
+        .filter { name, pct -> pct < min_pct }
+        .toSortedList { a, b -> a[1] <=> b[1] }
+        .subscribe { low ->
+            if (low) {
+                log.warn "${low.size()} sample(s) pseudo-aligned less than ${min_pct}% of reads " +
+                    "(${low.collect { "${it[0]} ${it[1]}%" }.join(', ')}). Check their FASTA, " +
+                    "strandedness and possible contamination (kallisto_quant/*/run_info.json, MultiQC)."
+            }
+        }
+
     /*
      *  QC report across all samples
      */
@@ -302,14 +324,32 @@ workflow MAIN {
     )
     ch_kallisto_merged_out = MERGE_COUNTS_AND_LENS.out.kallisto_merged_out
 
+    /*
+     *  Optional: expression in gene groups a single reference genome lacks
+     */
+    if (params.reference_isolate) {
+        REFERENCE_DIAGNOSTIC (
+            ch_gpa_file,
+            ch_kallisto_merged_out,
+            ch_metadata
+        )
+        REFERENCE_DIAGNOSTIC.out.message
+            .filter { it.trim() }
+            .subscribe { log.info it.trim() }
+    }
+
 
     /*
      *  Get size-factor-scaled counts
      */
     DESEQ_NORMALISE_COUNTS (
         ch_kallisto_merged_out,
-        ch_metadata
+        ch_metadata,
+        ch_gpa_file
     )
+    DESEQ_NORMALISE_COUNTS.out.message
+        .filter { it.trim() }
+        .subscribe { log.warn it.trim() }
     ch_norm_counts = DESEQ_NORMALISE_COUNTS.out.norm_counts
     ch_scaled_counts = DESEQ_NORMALISE_COUNTS.out.scaled_counts
 

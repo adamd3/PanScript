@@ -6,11 +6,15 @@ process DESEQ_NORMALISE_COUNTS {
     input:
     tuple path(merged_counts), path(merged_lens)
     path meta_merged
+    path gpa_file
 
     output:
     path 'norm_counts.tsv', emit: norm_counts
     path 'ntpm.tsv', emit: ntpm
     path 'raw_counts.tsv', emit: scaled_counts
+    path 'size_factors.tsv', emit: size_factors
+    path 'gene_info.tsv', emit: gene_info
+    stdout emit: message
 
     script:
     """
@@ -18,6 +22,7 @@ process DESEQ_NORMALISE_COUNTS {
         -c $merged_counts \
         -l $merged_lens \
         -m $meta_merged \
+        -g $gpa_file \
         -o ./
     """
 }

@@ -2,6 +2,33 @@
 
 All notable changes to PanScript. Versions follow [semantic versioning](https://semver.org/).
 
+## v2.3.0 (2026-12-18)
+
+Same container image as v2.2.0 (`adamd3/panscript:2.0.0`): no tool versions changed.
+
+New optional features. **Existing outputs are unchanged** at the default settings (same matrices
+as v2.2.0). For an existing v2.2.0 run, the new files can also be made without re-running
+kallisto, by running these on the run's outputs: `bin/merge_kallisto_counts.py ... --n_loci_outf n_loci.tsv`,
+`bin/DESeq2_normalise_counts.R ... -g <gene_presence_absence.csv>` (`gene_info.tsv`,
+`size_factors.tsv`) and `bin/reference_diagnostic.py`.
+
+- `gene_counts/n_loci.tsv`: number of loci behind each value of the matrices (split genes,
+  extra copies), so copy number can be told apart from expression.
+- `--reference_isolate`: reports, per sample, how many gene groups a nominated reference isolate
+  lacks and what fraction of reads fall in them (`reference_diagnostic/`), i.e. how much a
+  single-reference analysis would miss.
+- `gene_counts/gene_info.tsv`: per gene group, the Panaroo gene name and annotation, number of
+  isolates and samples carrying it, whether it is core (used for the size factors), and the
+  median effective length that `raw_counts` are scaled to.
+- `gene_counts/size_factors.tsv`: each sample's core-genome size factor, with the number of core
+  genes and how many the estimate uses. The run warns if fewer than 500 are used.
+- A warning listing samples whose pseudo-alignment rate is below `--min_pseudoaligned` (default
+  30%).
+- New guide, `docs/differential_expression.md`: DESeq2 with PanScript's size factors, and
+  handling genes absent from some isolates.
+- `--kmer_size` (default 31): k-mer length of the kallisto index; 21 recovers reads lost to
+  sequencing errors with short reads (under about 60 bp).
+
 ## v2.2.0 (2026-12-15)
 
 DOI: [10.5281/zenodo.25226735](https://doi.org/10.5281/zenodo.25226735)

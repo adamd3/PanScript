@@ -5,16 +5,13 @@ type: software
 authors:
   - family-names: Dinan
     given-names: Adam
-version: 2.2.0
-date-released: "2026-12-15"
+version: 2.3.0
+date-released: "2026-12-18"
 doi: 10.5281/zenodo.24375403
 identifiers:
   - type: doi
     value: 10.5281/zenodo.24375403
     description: "Concept DOI: all versions of PanScript"
-  - type: doi
-    value: 10.5281/zenodo.25226735
-    description: "PanScript v2.2.0"
 license: MIT
 repository-code: "https://github.com/adamd3/PanScript"
 abstract: >

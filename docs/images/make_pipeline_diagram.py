@@ -155,7 +155,8 @@ output(Y_NTPM, "ntpm.tsv")
 
 station(XM, Y_END, MRG)
 text(STEP_X, Y_END - 2, [("Reports", "bold"),
-                         ("sample UMAP · MultiQC · software versions", "normal", "#555", 12.5)])
+                         ("sample UMAP · MultiQC · software versions;", "normal", "#555", 12.5),
+                         ("optional: reads a single reference would miss", "normal", "#555", 12.5)])
 
 # ---- downstream ---------------------------------------------------------------
 add(f'<circle cx="{XM}" cy="{Y_DOWN}" r="13" fill="#fff" stroke="{GREY}" stroke-width="3" '

@@ -40,7 +40,7 @@ The pipeline requires the output from a pan-genome analysis with [`Panaroo`](htt
    metadata template from a Panaroo output directory (see [usage](docs/usage.md#inputs)).
 4. Run the pipeline:
 
-       nextflow run adamd3/PanScript -r v2.2.0 \
+       nextflow run adamd3/PanScript -r v2.3.0 \
            --meta_file metadata.tsv \
            --gpa_file gene_presence_absence.csv \
            --outdir results \
@@ -52,6 +52,7 @@ The pipeline requires the output from a pan-genome analysis with [`Panaroo`](htt
   `--help` lists every parameter.
 - [Output](docs/output.md): what each output file contains.
 - [Normalisation](docs/normalisation.md): how the expression matrices are calculated, and why.
+- [Differential expression](docs/differential_expression.md): using the output with DESeq2.
 
 ## Main outputs
 

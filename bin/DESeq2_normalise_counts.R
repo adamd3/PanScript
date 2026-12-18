@@ -27,6 +27,12 @@ option_list <- list(
                 median gene length over isolates, not samples",
         metavar = "character"
     ),
+    make_option(c("-g", "--gpa"),
+        type = "character", default = NULL,
+        help = "optional Panaroo gene_presence_absence CSV: gene names and
+                annotations for gene_info.tsv",
+        metavar = "character"
+    ),
     make_option(c("-o", "--outdir"),
         type = "character", default = NULL,
         help = "output directory for results", metavar = "character"
@@ -101,6 +107,48 @@ dds <- suppressMessages(DESeqDataSetFromMatrix(
 dds <- estimateSizeFactors(dds)
 size_factors <- sizeFactors(dds)
 
+## size factors per sample, with how many core genes they rest on: the
+## median-of-ratios uses only core genes with a non-zero count in every sample
+## (a zero makes the gene's geometric mean 0, so DESeq2 skips it)
+n_core <- nrow(counts_tab_core)
+n_core_used <- sum(rowSums(round(counts_tab_core) > 0) == ncol(counts_tab_core))
+MIN_CORE_GENES <- 500
+sf_df <- data.frame(
+    sample = colnames(counts_tab_scaled), dna_sample_id = isolate,
+    size_factor = unname(size_factors), n_core_genes = n_core,
+    n_core_genes_used = n_core_used, check.names = FALSE
+)
+if (n_core_used < MIN_CORE_GENES) {
+    ## printed to stdout, which the pipeline shows as a warning
+    cat(sprintf(paste(
+        "Size factors rest on only %d core genes (present in every sample, with",
+        "reads in every sample; %d core genes in all). Fewer than %d may give",
+        "unreliable library-size normalisation: check for very divergent isolates",
+        "or very shallow samples (gene_counts/size_factors.tsv)."
+    ), n_core_used, n_core, MIN_CORE_GENES), "\n")
+}
+
+## one row per gene group: annotation, how widely it is carried, whether it is
+## core (used for the size factors) and the length raw_counts are scaled to
+gene_info <- data.frame(
+    feature_id = gene_ids,
+    n_isolates = rowSums(!is.na(isolate_lens)),
+    n_samples = rowSums(!is.na(len_mat)),
+    core = rowSums(is.na(counts_tab_scaled)) == 0,
+    median_eff_length = round(median_lens, 2),
+    check.names = FALSE
+)
+if (!is.null(opt$gpa)) {
+    annot <- suppressMessages(read_csv(opt$gpa,
+        col_types = cols(.default = "c"),
+        col_select = any_of(c("Gene", "Non-unique Gene name", "Non.unique.Gene.name", "Annotation"))
+    ))
+    names(annot)[names(annot) %in% c("Non-unique Gene name", "Non.unique.Gene.name")] <- "gene_name"
+    names(annot)[names(annot) == "Annotation"] <- "annotation"
+    annot <- annot[match(gene_info$feature_id, annot$Gene), setdiff(names(annot), "Gene"), drop = FALSE]
+    gene_info <- cbind(gene_info[, 1, drop = FALSE], annot, gene_info[, -1])
+}
+
 
 
 ## get size factor-scaled counts (all genes; accessory genes stay NA)
@@ -138,6 +186,18 @@ write.table(
     res_df, file.path(outdir, "norm_counts.tsv"),
     col.names = TRUE, row.names = FALSE,
     sep = "\t", quote = FALSE
+)
+
+write.table(
+    sf_df, file.path(outdir, "size_factors.tsv"),
+    col.names = TRUE, row.names = FALSE,
+    sep = "\t", quote = FALSE
+)
+
+write.table(
+    gene_info, file.path(outdir, "gene_info.tsv"),
+    col.names = TRUE, row.names = FALSE,
+    sep = "\t", quote = FALSE, na = "NA"
 )
 
 write.table(
