@@ -4,7 +4,7 @@ process DESEQ_NORMALISE_COUNTS {
     publishDir "${params.outdir}/gene_counts", mode: params.publish_dir_mode
 
     input:
-    tuple path(merged_counts), path(merged_lens)
+    tuple path(merged_counts), path(merged_lens), path(merged_gene_lengths)
     path meta_merged
     path gpa_file
 
@@ -21,6 +21,7 @@ process DESEQ_NORMALISE_COUNTS {
     DESeq2_normalise_counts.R \
         -c $merged_counts \
         -l $merged_lens \
+        -L $merged_gene_lengths \
         -m $meta_merged \
         -g $gpa_file \
         -o ./

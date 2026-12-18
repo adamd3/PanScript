@@ -25,8 +25,9 @@ from an isolate's genome is `NA`, not 0.
 
 nTPM differs from standard TPM in one way: library size comes from the core-genome size factors,
 not from each sample's own total, so differences in accessory gene content between isolates don't
-distort it. In practice nTPM is very close to TPM: within a sample it's proportional to kallisto's
-TPM, and per-sample totals are approximately rather than exactly 10<sup>6</sup>.
+distort it. Per-sample totals are approximately rather than exactly 10<sup>6</sup>. Unlike kallisto's
+TPM, nTPM divides by the gene length, not kallisto's effective length, which overstates short
+genes in bacterial RNA-seq (since v2.3.1; see [normalisation.md](normalisation.md)).
 
 See [normalisation.md](normalisation.md) for the formulas and the reasoning.
 
@@ -81,7 +82,8 @@ where it's large gains most from isolate-specific quantification.
 - `kallisto_<sample>/`: kallisto's output for each sample (`abundance.tsv` with `est_counts`,
   `eff_length` and `tpm` per locus of that isolate, and `run_info.json`).
 - `<sample>.kallisto.log`: kallisto's log for each sample (reads processed and pseudo-aligned).
-- `kallisto_merged_counts_*.tsv` and `kallisto_merged_lens_*.tsv`: estimated counts and effective
+- `kallisto_merged_counts_*.tsv`, `kallisto_merged_lens_*.tsv` and
+  `kallisto_merged_gene_lengths_*.tsv` (since v2.3.1): estimated counts, effective lengths and gene
   lengths mapped from loci to Panaroo gene groups (gene group × sample). When a gene is split into
   several loci in an isolate, its counts and lengths are summed. These are the inputs to the
   normalisation; most users want `gene_counts/` instead.

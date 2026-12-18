@@ -40,6 +40,7 @@ The reference outputs that later changes are checked against (see `tests/README.
   Effective lengths (`kallisto_merged_lens`) and UMAP coordinates unchanged; strandedness still
   forward for all three samples. `--single_overhang false` reproduces the previous baseline.
 - 2026-12-17 (v2.3.0): added `gene_counts/n_loci.tsv` and `reference_diagnostic/` (the test profile sets `--reference_isolate Pseudomonas_aeruginosa_PAO1_107_converted`: PAO1 lacks 9.7–18.4% of the samples' reads). Later the same day, also `gene_counts/size_factors.tsv` and `gene_counts/gene_info.tsv`. New files only: every existing file is unchanged.
+- 2026-12-18 (v2.3.1): `gene_counts/ntpm.tsv` re-captured: nTPM now divides by the gene length, not kallisto's effective length; short genes (< 150 bp) −2.4 log2, genes ≥ 1 kb +1.0 log2 (median new/old). Added `kallisto_quant/kallisto_merged_gene_lengths_*.tsv`. Every other file unchanged (`raw_counts`, `norm_counts` byte-identical).
 
 ## Known properties of this baseline
 - fastp keeps 99.0–99.4% of reads. Pseudo-alignment: 59.6% (ZG205864), 59.1% (ZG301975),
