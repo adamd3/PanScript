@@ -12,6 +12,9 @@ identifiers:
   - type: doi
     value: 10.5281/zenodo.24375403
     description: "Concept DOI: all versions of PanScript"
+  - type: doi
+    value: 10.5281/zenodo.25370058
+    description: "PanScript v2.3.1"
 license: MIT
 repository-code: "https://github.com/adamd3/PanScript"
 abstract: >
