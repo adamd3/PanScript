@@ -25,7 +25,7 @@ Read [CLAUDE.md](CLAUDE.md) first.
 all 8 jobs). No task is claimed or in progress, and there are no unmerged branches.
 
 **v2.3.0 is released (2026-12-18):** tag `v2.3.0` on `main`, GitHub release
-https://github.com/adamd3/PanScript/releases/tag/v2.3.0, Zenodo DOI: VERSION_DOI_PENDING. Same image
+https://github.com/adamd3/PanScript/releases/tag/v2.3.0, Zenodo DOI **10.5281/zenodo.25365791**. Same image
 (`adamd3/panscript:2.0.0`). Contents:
 - Q19 items: `--kmer_size`, `gene_counts/n_loci.tsv`, `--reference_isolate` → `reference_diagnostic/`.
 - `gene_info.tsv` and `size_factors.tsv` (warns if fewer than 500 core genes are used).
