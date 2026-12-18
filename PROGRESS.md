@@ -24,23 +24,25 @@ Read [CLAUDE.md](CLAUDE.md) first.
 **To resume:** read CLAUDE.md, then this section. Work is on `dev` (clean, pushed, CI green on
 all 8 jobs). No task is claimed or in progress, and there are no unmerged branches.
 
-**2026-12-17: v2.3.0 features on `dev`, not released yet.** Q19: `--kmer_size`, `n_loci.tsv`, `--reference_isolate`. Then, approved by the user the same day: `gene_info.tsv`, `size_factors.tsv` (warning if fewer than 500 core genes used), a `--min_pseudoaligned` warning (default 30%), and `docs/differential_expression.md`, which closes R7. All additive; existing outputs unchanged. **Next session: release v2.3.0** (one release for all of it, as the user asked; the user paused on 2026-12-17 before the release). Checklist, as for v2.2.0:
-1. On a `docs/v2.3.0-release` branch off `dev`:
-   - `nextflow.config` version 2.3.0.
-   - `CITATION.cff`: version and date; remove the v2.2.0 DOI identifier until the new one is minted.
-   - `README.md` and `docs/usage.md`: `-r v2.3.0`.
-   - CHANGELOG: "Unreleased (planned v2.3.0)" becomes "v2.3.0 (date)", with a line saying it uses the same image `adamd3/panscript:2.0.0`.
-2. Merge into `dev`, merge `dev` into `main`, tag `v2.3.0`, push, then `gh release create v2.3.0` with the CHANGELOG section as notes.
-3. Verify `nextflow run adamd3/PanScript -r v2.3.0` with `test,docker` and `test_pe,docker` against both baselines.
-4. Get the Zenodo DOI from the API (`records?q=conceptrecid:24375403&all_versions=true&sort=mostrecent`). Add it to CITATION, CHANGELOG and PROGRESS on `dev` and `main`.
-5. Update the release status in `~/PanScript_data_processing/docs/notes_for_panscript_pipeline.md` (end section) and in that repo's PROGRESS "Resume here".
+**v2.3.0 is released (2026-12-18):** tag `v2.3.0` on `main`, GitHub release
+https://github.com/adamd3/PanScript/releases/tag/v2.3.0, Zenodo DOI: VERSION_DOI_PENDING. Same image
+(`adamd3/panscript:2.0.0`). Contents:
+- Q19 items: `--kmer_size`, `gene_counts/n_loci.tsv`, `--reference_isolate` → `reference_diagnostic/`.
+- `gene_info.tsv` and `size_factors.tsv` (warns if fewer than 500 core genes are used).
+- A `--min_pseudoaligned` warning (default 30%).
+- `docs/differential_expression.md` (closes R7).
 
-Still open afterwards:
+All of it is additive: existing outputs are identical to v2.2.0, so the showcase data need no rerun.
+The data-processing agent can make the new files from its v2.2.0 runs (commands in
+`~/PanScript_data_processing/docs/notes_for_panscript_pipeline.md`, end section).
+
+Still open:
 - Q19 item 1 (nTPM divisor for short genes): waiting for the data-processing boundary test.
-- Reference diagnostic tier 2 (quantify against the reference): deferred until after publication.
+- Reference diagnostic tier 2: after publication.
 - H3 remainder, H8, CITATION.cff co-authors.
 
-Lesson (2026-12-17): Nextflow's task hash includes the process's script **source**, so any edit to a process block invalidates `-resume` for it and everything downstream. Don't promise cache reuse after editing a process.
+Lesson (2026-12-17): Nextflow's task hash includes the process's script **source**, so any edit to
+a process block invalidates `-resume` for it and everything downstream.
 
 **v2.2.0 is released (2026-12-15):** tag `v2.2.0` on `main`, GitHub release
 https://github.com/adamd3/PanScript/releases/tag/v2.2.0, Zenodo DOI **10.5281/zenodo.25226735**
