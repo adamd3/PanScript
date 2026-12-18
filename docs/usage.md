@@ -182,6 +182,11 @@ How much it matters: the fragment length mostly affects short genes (a few hundr
 effective length depends most on it. Comparing one gene across samples changes little as long as
 every sample uses the same value. Comparisons between genes (nTPM) are affected more.
 
+Bacterial RNA-seq fragments can run longer than the 150 bp default. In the paired-end
+*M. tuberculosis* showcase data, the median fragment was 184 bp (interquartile range 153–223). If
+a single-end library's fragment length isn't known, a paired-end dataset made with the same
+protocol is a better guide than the default.
+
 ### Short genes (single-end data)
 
 By default, kallisto discards a single-end read if its assumed fragment would run past the end
@@ -194,8 +199,8 @@ reproduce v2.1.0 and earlier. Paired-end samples are not affected.
 
 One caveat remains. kallisto's effective length for a short gene is still about its length
 minus the fragment length, so nTPM, which divides by the effective length, **overstates** genes
-shorter than about two fragment lengths (in a simulation with 200 bp fragments, about 3-fold
-for genes under 300 bp). `raw_counts` and `norm_counts` aren't affected, because they use the
+shorter than about two fragment lengths (in a simulation of the showcase data, about 7-fold for
+genes under 150 bp). `raw_counts` and `norm_counts` aren't affected, because they use the
 effective length only as a ratio between isolates. Treat between-gene comparisons involving
 very short genes with care. See [normalisation.md](normalisation.md).
 
