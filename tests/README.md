@@ -8,6 +8,10 @@ python3 -m unittest discover -s tests/unit -v
 docker run --rm -v $PWD:/repo -w /repo <image> python -m unittest discover -s tests/unit
 ```
 
+`tests/unit/test_n_loci_and_reference.py` tests `n_loci.tsv` and the reference diagnostic on the
+same dataset. The other files test the input checks, strandedness inference, the UMAP and
+`scripts/prepare_inputs_from_panaroo.py`.
+
 `tests/unit/test_normalisation.py` builds a tiny hand-made dataset (core genes with known
 library-depth differences, accessory genes, a split gene). It runs the `bin/` merge and
 normalisation scripts on it and compares every output with an independent numpy implementation of
@@ -18,9 +22,10 @@ change.**
 
 # Regression tests
 
-`baseline/` holds the outputs of the `-profile test` run on unchanged code, as a fixed record of
-pipeline behaviour before the 2026 publication changes (PROGRESS.md task T0). `baseline/PROVENANCE.md`
-records exactly how they were produced: commit, Nextflow version and container digest.
+`baseline/` holds the expected outputs of the `-profile test` run for the current code. It started
+as a record of behaviour before the 2026 publication changes (PROGRESS.md task T0) and is
+re-captured only when an output changes on purpose. `baseline/PROVENANCE.md` records how it was
+produced (commit, Nextflow version, container digest) and every later re-capture and why.
 
 `baseline_pe/` is the same for `-profile test_pe`: paired-end reads simulated by
 `simulate_pe_reads.py` (deterministic; re-running it reproduces `test_data/pe/` exactly) with a

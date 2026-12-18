@@ -1,6 +1,9 @@
 # nf-core: cost/benefit (PROGRESS.md H6)
 
-Written 2026-11-19 to help decide whether PanScript should aim for an nf-core listing. nf-core's
+Written 2026-11-19 to help decide whether PanScript should aim for an nf-core listing.
+**Status 2026-12-18:** the decision stands (no listing before submission), and all six cheap wins
+below are done. The "Where PanScript is now" column describes November 2026: since then
+PanScript has a MultiQC report, `docs/usage.md` and `docs/output.md`, and no site profile. nf-core's
 requirements change with each template release, so check <https://nf-co.re/docs/guidelines> before
 acting on the details below.
 
@@ -52,16 +55,17 @@ the user's OK (CLAUDE.md rule 1).
    that supports our 24.10 minimum.*
 2. **Record tool versions** in `pipeline_info/software_versions.yml` (kallisto, fastp, R, DESeq2,
    Python, pandas, umap-learn). This is useful for any methods section. **(output: new file)**
+   *Done (v2.0.0).*
 3. **`--publish_dir_mode`, default `copy`.** Most outputs are currently symlinks into `work/`, so
    deleting `work/` silently breaks `results/` (a common user trap). **(output: files become
-   copies)**
+   copies)** *Done 2026-11-19.*
 4. **MultiQC report** summarising fastp and kallisto (MultiQC supports both). It needs MultiQC in
    `environment.yml`, so do it with the next image rebuild (for example the v2.0.0 release
-   image). **(output: new report)**
+   image). **(output: new report)** *Done (v2.0.0, MultiQC 1.35).*
 5. **nf-core-style docs layout:** `docs/usage.md`, `docs/output.md`, `CITATIONS.md`,
-   `CHANGELOG.md`. Most of this is already planned for the v2.0.0 release.
+   `CHANGELOG.md`. *Done.*
 6. **Move the `cambridge` profile** to a separate config file (or `-c` at run time), so
-   `nextflow.config` holds only general profiles.
+   `nextflow.config` holds only general profiles. *Done (removed).*
 
 Not worth doing outside a listing: per-process Biocontainers, nf-core/modules, nf-test (our unit
 tests + baseline comparison already cover this) and the full template.
