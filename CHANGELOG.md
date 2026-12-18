@@ -2,7 +2,9 @@
 
 All notable changes to PanScript. Versions follow [semantic versioning](https://semver.org/).
 
-## Unreleased (planned v2.3.1)
+## v2.3.1 (2026-12-18)
+
+Same container image (`adamd3/panscript:2.0.0`). Changes `ntpm.tsv` only.
 
 ### Changes to outputs
 
